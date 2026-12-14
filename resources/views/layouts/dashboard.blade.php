@@ -280,8 +280,8 @@
             }
 
             .dashboard-header.dashboard-header--business-verification .dashboard-navbar {
-                min-height: 0;
-                padding: 50px 0 40px !important;
+                min-height: 85px;
+                padding: 0 !important;
             }
         </style>
     @endif
@@ -431,12 +431,13 @@ window.addEventListener('dashboard-nav-changed', (event) => persistBusinessHubNa
 
         /* Verify & Qualify: content width matches header (Bootstrap .container only) */
         .dashboard-shell--business-verification {
-            --dashboard-sticky-header-offset: 8.125rem;
+            --dashboard-sticky-header-offset: 85px;
         }
 
         .dashboard-shell--business-verification .dashboard-info-main {
             max-width: 100%;
             width: 100%;
+            padding-top: 48px;
             padding-left: 0;
             padding-right: 0;
         }

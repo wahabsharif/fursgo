@@ -181,18 +181,15 @@
                         @if ($isBusinessVerificationRoute)
                             <div
                                 class="logo-toggle-button dashboard-vq-brand d-flex justify-content-between align-items-center">
-                                <a href="{{ $dashboardLogoHref }}" wire:navigate class="d-inline-flex align-items-end gap-10"
+                                <a href="{{ $dashboardLogoHref }}" wire:navigate class="dashboard-vq-logo"
                                     aria-label="FursGo Business">
-                                    <img src="{{ asset('images/logo/logo.svg') }}" alt="FursGo" width="145" height="40"
-                                        fetchpriority="high">
-                                    <span class="logo-b-text">Business</span>
+                                    <span class="dashboard-vq-logo-mark" aria-hidden="true">
+                                        <img src="{{ asset('images/header/logo-fursgo.svg') }}" alt="" width="98"
+                                            height="27" fetchpriority="high">
+                                    </span>
+                                    <span class="dashboard-vq-logo-pill">Business</span>
                                 </a>
                                 <button type="button" class="menu-toggle" aria-label="Toggle menu">&#9776;</button>
-                            </div>
-                            <div class="dashboard-vq-links">
-                                <a href="{{ $businessHomepageUrl }}" class="dashboard-vq-link dashboard-vq-link--hosts"
-                                    wire:navigate>For Groomers &amp; Hosts</a>
-                                <a href="{{ $helpCentreBusinessUrl }}" class="dashboard-vq-link" wire:navigate>Help Centre</a>
                             </div>
                         @else
                             <div class="dashboard-hub-tabs">
@@ -211,24 +208,25 @@
                             </div>
                         @endif
                         <div class="session-login-signup-div dashboard-header-icons d-flex align-items-center">
-                            <div class="messages-content-tab">
-                                <a class="messages-btn header-icon-btn cursor" aria-label="Messages">
-                                    @if ($isBusinessVerificationRoute)
-                                        <span class="vq-icon vq-icon--mail" aria-hidden="true">
-                                            <img src="{{ asset('images/header/vq/icon-mail.svg') }}" alt="" class="vq-icon-mail"
-                                                width="25" height="20">
-                                            <img src="{{ asset('images/header/vq/icon-mail-flap.svg') }}" alt=""
-                                                class="vq-icon-mail-flap" width="15" height="5">
-                                        </span>
-                                    @else
+                            @if ($isBusinessVerificationRoute)
+                                <a href="{{ $helpCentreBusinessUrl }}" class="dashboard-vq-help" wire:navigate>
+                                    <img src="{{ asset('images/header/vq/icon-help-centre.svg') }}" alt="" width="9.75"
+                                        height="11" aria-hidden="true">
+                                    <span>Help Centre</span>
+                                </a>
+                                <div class="dashboard-vq-auth">
+                                    <a href="{{ $loginGroomerSpaceUrl }}" class="dashboard-vq-login" wire:navigate>Log in</a>
+                                    <a href="{{ $signupGroomerSpaceUrl }}" class="dashboard-vq-signup" wire:navigate>Sign Up</a>
+                                </div>
+                            @else
+                                <div class="messages-content-tab">
+                                    <a class="messages-btn header-icon-btn cursor" aria-label="Messages">
                                         <span class="header-icon-btn-glyph" aria-hidden="true">
                                             <img src="{{ asset('images/header/icon-header-message.svg') }}" alt="" width="25"
                                                 height="20">
                                         </span>
                                         <span class="header-icon-badge">{{ $headerBadgeCount }}</span>
-                                    @endif
-                                </a>
-                                @unless ($isBusinessVerificationRoute)
+                                    </a>
                                     <div class="messages-notifications">
                                         <div class="dash-drop-head">
                                             <p>Messages</p>
@@ -305,25 +303,16 @@
                                         </div>
                                         <a href="{{ url('/messages_notification/messages') }}" class="dash-drop-foot" wire:navigate>View all messages →</a>
                                     </div>
-                                @endunless
-                            </div>
+                                </div>
 
-                            <div class="notification-content-tab">
-                                <a class="notification-btn header-icon-btn cursor" aria-label="Notifications">
-                                    @if ($isBusinessVerificationRoute)
-                                        <span class="vq-icon vq-icon--bell" aria-hidden="true">
-                                            <img src="{{ asset('images/header/vq/icon-bell.svg') }}" alt="" width="19"
-                                                height="20">
-                                        </span>
-                                    @else
+                                <div class="notification-content-tab">
+                                    <a class="notification-btn header-icon-btn cursor" aria-label="Notifications">
                                         <span class="header-icon-btn-glyph" aria-hidden="true">
                                             <img src="{{ asset('images/header/icon-header-bell.svg') }}" alt="" width="18"
                                                 height="18">
                                         </span>
                                         <span class="header-icon-badge">{{ $headerBadgeCount }}</span>
-                                    @endif
-                                </a>
-                                @unless ($isBusinessVerificationRoute)
+                                    </a>
                                     <div class="header-notifications">
                                         <div class="dash-drop-head">
                                             <p>Notifications</p>
@@ -373,24 +362,13 @@
                                         </div>
                                         <a href="{{ url('/messages_notification/notifications') }}" class="dash-drop-foot" wire:navigate>View all notifications →</a>
                                     </div>
-                                @endunless
-                            </div>
+                                </div>
 
-                            @unless ($isBusinessVerificationRoute)
                                 <span class="dashboard-header-divider" aria-hidden="true"></span>
-                            @endunless
-                            <div class="user-content-tab">
-                                <button type="button"
-                                    class="user-btn {{ $isBusinessVerificationRoute ? 'header-icon-btn' : 'header-user-chip' }} cursor"
-                                    aria-label="Account menu" aria-haspopup="true">
-                                    @if ($isBusinessVerificationRoute)
-                                        <span class="vq-icon vq-icon--user" aria-hidden="true">
-                                            <img src="{{ asset('images/header/vq/icon-user-head.svg') }}" alt=""
-                                                class="vq-icon-user-head" width="9" height="9">
-                                            <img src="{{ asset('images/header/vq/icon-user-body.svg') }}" alt=""
-                                                class="vq-icon-user-body" width="18" height="8">
-                                        </span>
-                                    @else
+                                <div class="user-content-tab">
+                                    <button type="button"
+                                        class="user-btn header-user-chip cursor"
+                                        aria-label="Account menu" aria-haspopup="true">
                                         <span class="header-user-avatar">
                                             <img src="{{ $headerAvatar }}" alt="" class="header-user-avatar-img" width="45"
                                                 height="45">
@@ -409,118 +387,118 @@
                                             <img src="{{ asset('images/header/icon-chevron-down.svg') }}" alt="" width="12"
                                                 height="8">
                                         </span>
-                                    @endif
-                                </button>
-                                <div class="user-profile-options">
-                                    <div class="user-profile-image">
-                                        <div class="user-profile-avatar">
-                                            <img src="{{ $headerAvatar }}" alt="" class="user-profile-avatar-img">
-                                            @if ($isHeaderAuthenticated)
-                                                <img src="{{ asset('images/header/icon-verified-badge.svg') }}" alt=""
-                                                    class="user-profile-verified" width="16" height="18">
-                                            @endif
+                                    </button>
+                                    <div class="user-profile-options">
+                                        <div class="user-profile-image">
+                                            <div class="user-profile-avatar">
+                                                <img src="{{ $headerAvatar }}" alt="" class="user-profile-avatar-img">
+                                                @if ($isHeaderAuthenticated)
+                                                    <img src="{{ asset('images/header/icon-verified-badge.svg') }}" alt=""
+                                                        class="user-profile-verified" width="16" height="18">
+                                                @endif
+                                            </div>
+                                            <div class="name-email">
+                                                <p class="user-profile-name"
+                                                    title="{{ $isHeaderAuthenticated ? $headerShortName : 'Guest' }}">
+                                                    {{ $isHeaderAuthenticated ? $headerShortName : 'Guest' }}
+                                                </p>
+                                                <p class="user-profile-email">
+                                                    {{ $isHeaderAuthenticated ? $headerEmail : 'Please log in' }}
+                                                </p>
+                                            </div>
                                         </div>
-                                        <div class="name-email">
-                                            <p class="user-profile-name"
-                                                title="{{ $isHeaderAuthenticated ? $headerShortName : 'Guest' }}">
-                                                {{ $isHeaderAuthenticated ? $headerShortName : 'Guest' }}
-                                            </p>
-                                            <p class="user-profile-email">
-                                                {{ $isHeaderAuthenticated ? $headerEmail : 'Please log in' }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    @if ($isHeaderAuthenticated && count($headerSwitchBusinesses) > 0)
-                                        <div class="profile-switch-business">
-                                            <p class="profile-switch-label">Switch business</p>
-                                            @foreach ($headerSwitchBusinesses as $business)
-                                                @if ($business['active'])
-                                                    <div class="profile-business-item is-active">
-                                                        <img src="{{ $business['image'] }}" alt="" class="profile-business-avatar"
-                                                            width="23" height="23">
-                                                        <span class="profile-business-copy">
-                                                            <span class="profile-business-name">{{ $business['name'] }}</span>
-                                                            <span class="profile-business-meta">{{ $business['meta'] }}</span>
-                                                        </span>
-                                                        <svg class="profile-business-check" xmlns="http://www.w3.org/2000/svg"
-                                                            width="10" height="8" viewBox="0 0 10 8" fill="none" aria-hidden="true">
-                                                            <path d="M1 4.5L3.66667 7L9 1" stroke="currentColor" stroke-width="2"
-                                                                stroke-linecap="round" stroke-linejoin="round" />
-                                                        </svg>
-                                                    </div>
-                                                @else
-                                                    <form method="POST" action="{{ $switchBusinessUrl }}"
-                                                        class="profile-business-switch-form">
-                                                        @csrf
-                                                        <input type="hidden" name="profile_id" value="{{ $business['id'] }}">
-                                                        <button type="submit" class="profile-business-item">
+                                        @if ($isHeaderAuthenticated && count($headerSwitchBusinesses) > 0)
+                                            <div class="profile-switch-business">
+                                                <p class="profile-switch-label">Switch business</p>
+                                                @foreach ($headerSwitchBusinesses as $business)
+                                                    @if ($business['active'])
+                                                        <div class="profile-business-item is-active">
                                                             <img src="{{ $business['image'] }}" alt="" class="profile-business-avatar"
                                                                 width="23" height="23">
                                                             <span class="profile-business-copy">
                                                                 <span class="profile-business-name">{{ $business['name'] }}</span>
                                                                 <span class="profile-business-meta">{{ $business['meta'] }}</span>
                                                             </span>
-                                                        </button>
-                                                    </form>
-                                                @endif
-                                            @endforeach
-                                            <a href="{{ $signupGroomerSpaceUrl }}" class="profile-add-business" wire:navigate>
-                                                <span class="profile-add-business-icon" aria-hidden="true">
-                                                    <img src="{{ asset('images/header/icon-add-business.svg') }}" alt=""
-                                                        width="23" height="23">
+                                                            <svg class="profile-business-check" xmlns="http://www.w3.org/2000/svg"
+                                                                width="10" height="8" viewBox="0 0 10 8" fill="none" aria-hidden="true">
+                                                                <path d="M1 4.5L3.66667 7L9 1" stroke="currentColor" stroke-width="2"
+                                                                    stroke-linecap="round" stroke-linejoin="round" />
+                                                            </svg>
+                                                        </div>
+                                                    @else
+                                                        <form method="POST" action="{{ $switchBusinessUrl }}"
+                                                            class="profile-business-switch-form">
+                                                            @csrf
+                                                            <input type="hidden" name="profile_id" value="{{ $business['id'] }}">
+                                                            <button type="submit" class="profile-business-item">
+                                                                <img src="{{ $business['image'] }}" alt="" class="profile-business-avatar"
+                                                                    width="23" height="23">
+                                                                <span class="profile-business-copy">
+                                                                    <span class="profile-business-name">{{ $business['name'] }}</span>
+                                                                    <span class="profile-business-meta">{{ $business['meta'] }}</span>
+                                                                </span>
+                                                            </button>
+                                                        </form>
+                                                    @endif
+                                                @endforeach
+                                                <a href="{{ $signupGroomerSpaceUrl }}" class="profile-add-business" wire:navigate>
+                                                    <span class="profile-add-business-icon" aria-hidden="true">
+                                                        <img src="{{ asset('images/header/icon-add-business.svg') }}" alt=""
+                                                            width="23" height="23">
+                                                    </span>
+                                                    Add a business
+                                                </a>
+                                            </div>
+                                        @endif
+                                        <div class="profile-menu">
+                                            <a href="{{ $accountSettingsUrl }}" class="profile-item"
+                                                :class="{ 'profile-item--active': @js($isAccountSettingsRoute) }"
+                                                @click="activeSection = 'account-settings'" wire:navigate>
+                                                <span class="profile-item-icon">
+                                                    <img src="{{ asset('images/header/icon-account-settings-sm.svg') }}" alt=""
+                                                        width="15" height="16">
                                                 </span>
-                                                Add a business
+                                                <span>Account Settings</span>
+                                            </a>
+                                            <a href="{{ $helpCentreHubUrl }}" class="profile-item"
+                                                :class="{ 'profile-item--active': @js($isHelpCentreRoute) }"
+                                                @click="activeSection = 'help-and-support'" wire:navigate>
+                                                <span class="profile-item-icon">
+                                                    <img src="{{ asset('images/header/icon-help-support-sm.svg') }}" alt=""
+                                                        width="13" height="15">
+                                                </span>
+                                                <span>Help Centre</span>
                                             </a>
                                         </div>
-                                    @endif
-                                    <div class="profile-menu">
-                                        <a href="{{ $accountSettingsUrl }}" class="profile-item"
-                                            :class="{ 'profile-item--active': @js($isAccountSettingsRoute) }"
-                                            @click="activeSection = 'account-settings'" wire:navigate>
-                                            <span class="profile-item-icon">
-                                                <img src="{{ asset('images/header/icon-account-settings-sm.svg') }}" alt=""
-                                                    width="15" height="16">
-                                            </span>
-                                            <span>Account Settings</span>
-                                        </a>
-                                        <a href="{{ $helpCentreHubUrl }}" class="profile-item"
-                                            :class="{ 'profile-item--active': @js($isHelpCentreRoute) }"
-                                            @click="activeSection = 'help-and-support'" wire:navigate>
-                                            <span class="profile-item-icon">
-                                                <img src="{{ asset('images/header/icon-help-support-sm.svg') }}" alt=""
-                                                    width="13" height="15">
-                                            </span>
-                                            <span>Help Centre</span>
-                                        </a>
-                                    </div>
-                                    @if ($isHeaderAuthenticated)
-                                        <div class="logout-option">
-                                            <form method="POST" action="{{ $logoutUrl }}">
-                                                @csrf
-                                                <input type="hidden" name="redirect" value="login-groomer-space">
-                                                <button type="submit" class="profile-item profile-item--logout">
+                                        @if ($isHeaderAuthenticated)
+                                            <div class="logout-option">
+                                                <form method="POST" action="{{ $logoutUrl }}">
+                                                    @csrf
+                                                    <input type="hidden" name="redirect" value="login-groomer-space">
+                                                    <button type="submit" class="profile-item profile-item--logout">
+                                                        <span class="profile-item-icon">
+                                                            <img src="{{ asset('images/header/icon-log-out-sm.svg') }}" alt=""
+                                                                width="12" height="16">
+                                                        </span>
+                                                        <span>Log out</span>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        @else
+                                            <div class="logout-option">
+                                                <a href="{{ $loginGroomerSpaceUrl }}" class="profile-item profile-item--logout"
+                                                    wire:navigate>
                                                     <span class="profile-item-icon">
                                                         <img src="{{ asset('images/header/icon-log-out-sm.svg') }}" alt=""
                                                             width="12" height="16">
                                                     </span>
-                                                    <span>Log out</span>
-                                                </button>
-                                            </form>
-                                        </div>
-                                    @else
-                                        <div class="logout-option">
-                                            <a href="{{ $loginGroomerSpaceUrl }}" class="profile-item profile-item--logout"
-                                                wire:navigate>
-                                                <span class="profile-item-icon">
-                                                    <img src="{{ asset('images/header/icon-log-out-sm.svg') }}" alt=""
-                                                        width="12" height="16">
-                                                </span>
-                                                <span>Log in</span>
-                                            </a>
-                                        </div>
-                                    @endif
+                                                    <span>Log in</span>
+                                                </a>
+                                            </div>
+                                        @endif
+                                    </div>
                                 </div>
-                            </div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -1465,33 +1443,36 @@
             }
 
             .dashboard-header.dashboard-header--business-verification.scrolled nav.navbar {
-                padding: 50px 0 40px !important;
+                padding: 0 !important;
             }
 
             .dashboard-header.dashboard-header--business-verification {
-                border-bottom: none;
+                border-bottom: 1px solid #e2e2e2;
             }
 
             .dashboard-header.dashboard-header--business-verification .dashboard-header-container {
-                max-width: 1400px;
+                max-width: 1440px;
+                padding: 0 100px;
             }
 
             .dashboard-header.dashboard-header--business-verification .dashboard-navbar {
-                min-height: 0;
-                padding: 50px 0 40px !important;
+                min-height: 85px;
+                padding: 0 !important;
                 align-items: center;
             }
 
             .dashboard-header.dashboard-header--business-verification .dashboard-header-inner {
                 display: flex;
                 align-items: center;
-                min-height: 40px;
+                min-height: 85px;
+                grid-template-columns: none;
             }
 
             .dashboard-header.dashboard-header--business-verification .dash-menu-items {
                 position: relative;
                 padding-left: 0;
                 gap: 24px;
+                width: 100%;
             }
 
             .dashboard-vq-brand {
@@ -1499,34 +1480,41 @@
                 z-index: 1;
             }
 
-            .dashboard-vq-links {
-                position: absolute;
-                left: 50%;
-                top: 50%;
-                transform: translate(-50%, -50%);
-                display: flex;
+            .dashboard-vq-logo {
+                display: inline-flex;
                 align-items: center;
-                gap: 50px;
-                z-index: 1;
-            }
-
-            .dashboard-vq-links a {
-                color: #3b3731;
+                gap: 10px;
                 text-decoration: none;
+            }
+
+            .dashboard-vq-logo-mark {
+                width: 98px;
+                height: 27px;
+                flex-shrink: 0;
+                overflow: clip;
+            }
+
+            .dashboard-vq-logo-mark img {
+                width: 98px;
+                height: 27px;
+                display: block;
+            }
+
+            .dashboard-vq-logo-pill {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 74px;
+                height: 27px;
+                border-radius: 10px;
+                background: #f7f4ec;
+                color: #706a62;
                 font-family: Lato;
-                font-size: 18px;
-                line-height: 22px;
-                font-weight: 500;
-                white-space: nowrap;
-                transition: color 0.25s ease;
-            }
-
-            .dashboard-vq-links a.dashboard-vq-link--hosts {
+                font-size: 14px;
+                font-style: normal;
                 font-weight: 600;
-            }
-
-            .dashboard-vq-links a:hover {
-                color: #ffc97a;
+                line-height: normal;
+                white-space: nowrap;
             }
 
             .dashboard-header--business-verification .dashboard-header-icons {
@@ -1535,15 +1523,78 @@
                 z-index: 1;
             }
 
-            .dashboard-header--business-verification .header-icon-btn {
-                width: auto;
-                height: auto;
-                min-width: 0;
-                min-height: 0;
-                padding: 0;
-                border: none !important;
-                border-radius: 0;
-                background: transparent !important;
+            .dashboard-vq-help {
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+                color: #3b3731;
+                text-decoration: none;
+                font-family: Lato;
+                font-size: 14px;
+                font-weight: 400;
+                line-height: normal;
+                white-space: nowrap;
+            }
+
+            .dashboard-vq-help img {
+                width: 10px;
+                height: 11px;
+                display: block;
+                flex-shrink: 0;
+            }
+
+            .dashboard-vq-help:hover {
+                color: #ffc97a;
+            }
+
+            .dashboard-vq-auth {
+                display: inline-flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .dashboard-vq-login,
+            .dashboard-vq-signup {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                box-sizing: border-box;
+                height: 48px;
+                font-family: Lato;
+                font-size: 18px;
+                font-style: normal;
+                font-weight: 500;
+                line-height: 1;
+                text-decoration: none;
+                white-space: nowrap;
+            }
+
+            .dashboard-vq-login {
+                min-width: 88px;
+                padding: 0 20px;
+                color: #3b3731;
+                background: #f7f4ec;
+                border-radius: 75px;
+            }
+
+            .dashboard-vq-login:hover {
+                background: #efe9dc;
+                color: #3b3731;
+            }
+
+            .dashboard-vq-signup {
+                min-width: 102px;
+                padding: 0 20px;
+                color: #fff;
+                background: #ffc97a;
+                border: 1px solid #ffc97a;
+                border-radius: 96px;
+            }
+
+            .dashboard-vq-signup:hover {
+                color: #fff;
+                background: #f5b56a;
+                border-color: #f5b56a;
             }
 
             .vq-icon {
@@ -1627,14 +1678,12 @@
                     display: none;
                 }
 
-                .dashboard-vq-links {
-                    position: static;
-                    transform: none;
-                    gap: 1.5rem;
+                .dashboard-header--business-verification .dashboard-header-icons {
+                    gap: 20px;
                 }
 
-                .dashboard-header--business-verification .dashboard-header-icons {
-                    gap: 24px;
+                .dashboard-vq-help span {
+                    display: none;
                 }
             }
 
@@ -1678,11 +1727,18 @@
 
                 .dashboard-header.dashboard-header--business-verification .dashboard-navbar,
                 .dashboard-header.dashboard-header--business-verification.scrolled nav.navbar {
-                    padding: 24px 0 !important;
+                    padding: 0 !important;
+                    min-height: 72px;
                 }
 
-                .dashboard-vq-links {
+                .dashboard-vq-help {
                     display: none;
+                }
+
+                .dashboard-vq-login,
+                .dashboard-vq-signup {
+                    height: 40px;
+                    font-size: 16px;
                 }
 
                 .header-user-copy {
@@ -1743,7 +1799,9 @@
                 .dashboard-header .header-notifications,
                 .dashboard-header .header-notifications.is-open,
                 .dashboard-header .user-profile-options .profile-item,
-                .dashboard-vq-links a {
+                .dashboard-vq-help,
+                .dashboard-vq-login,
+                .dashboard-vq-signup {
                     transition: none;
                 }
 

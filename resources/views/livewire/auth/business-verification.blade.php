@@ -38,12 +38,47 @@ new #[Layout('layouts.dashboard')] class extends Component {
     /** Legal agreements panel: collapsed (scroll) vs expanded (full height). */
     public bool $legal_agreements_expanded = false;
 
+    /** Figma Legal wizard: Step 1–5 of 5 · Legal & Policy Agreements. */
+    public int $legal_policy_step = 1;
+
     /** Step 2 — Business Basics (customer-facing profile). */
     public string $business_display_name = '';
+
+    public string $business_owner_name = '';
 
     public string $business_tagline = '';
 
     public string $business_bio = '';
+
+    public string $business_years_experience = '';
+
+    /** @var array<int, string> */
+    public array $business_credential_paths = [];
+
+    /** @var array<string, string> path => label */
+    public array $business_credential_labels = [];
+
+    /** @var array<int, mixed> */
+    public $business_credential_upload = [];
+
+    public string $social_facebook = '';
+
+    public string $social_instagram = '';
+
+    public string $social_x = '';
+
+    public string $social_tiktok = '';
+
+    /**
+     * Build Profile focus (Figma Profile layouts · Step 1–6 of 6):
+     * Pass 1: details → pets_services → addons_rules (steps 1–3)
+     * Pass 2: same screens again for review/fill (steps 4–6) → Legal
+     * Legacy split keys (media/pets/services/addons/rules) normalize into these three.
+     */
+    public string $build_profile_focus = 'details';
+
+    /** 1 = first pass (steps 1–3), 2 = review pass (steps 4–6). */
+    public int $build_profile_pass = 1;
 
     public string $business_avatar_path = '';
 
@@ -69,7 +104,9 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
     public string $business_pet_other_input = '';
 
-    private const GALLERY_MIN_VISIBLE_SLOTS = 4;
+    /** Figma Photos grid shows up to 3 tiles (filled) + one dashed add slot when under max. */
+    private const GALLERY_MAX_PHOTOS = 3;
+    private const GALLERY_MIN_VISIBLE_SLOTS = 3;
 
     /** Step 2A — Groomer business profile. */
     public string $groomer_experience = '';
@@ -86,6 +123,9 @@ new #[Layout('layouts.dashboard')] class extends Component {
     public string $groomer_rule_input = '';
     public array $groomer_custom_rules = [];
     public array $groomer_selected_rules = [];
+
+    /** @var array<string, string> */
+    public array $groomer_rule_modes = [];
 
     /**
      * Service rows keyed by slug. Stored in groomer_business_profile.services.
@@ -183,6 +223,21 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
     public string $freelance_service_home_address_line2 = '';
 
+    /** Freelance-only: base postcode for service area (Figma Step 4). */
+    public string $freelance_base_postcode = '';
+
+    /** Freelance-only: travel radius label, e.g. "Up to 10 miles". */
+    public string $freelance_travel_radius = 'Up to 10 miles';
+
+    /** Registered business: grooming address stored in business_details JSON. */
+    public string $business_grooming_address = '';
+
+    /** Registered business: multi-select space types stored in business_details JSON. */
+    public array $business_space_types = [];
+
+    /** Registered business: optional accessibility notes in business_details JSON. */
+    public string $business_accessibility_description = '';
+
     /** User must check before Submit (stored in information_accuracy_confirmed). */
     public bool $information_accuracy_confirmed = false;
 
@@ -208,12 +263,60 @@ new #[Layout('layouts.dashboard')] class extends Component {
             return;
         }
 
-        if (in_array($propertyName, ['fursgo_usage', 'account_type', 'location_types', 'full_name', 'business_email', 'business_name', 'business_registration_number', 'business_phone', 'freelance_service_home_address_line1', 'freelance_service_home_address_line2', 'business_owner_id_paths', 'business_owner_id_images', 'business_owner_id_file_names', 'government_id_paths', 'government_id', 'government_id_file_names', 'insurance_certificate_upload', 'insurance_certificate_paths', 'insurance_certificate_file_names', 'id_documents', 'account_holder_name', 'account_number', 'sort_code', 'iban', 'business_display_name', 'business_tagline', 'business_bio', 'groomer_experience', 'groomer_specialties', 'groomer_pet_specialties', 'groomer_specialty_other', 'groomer_pet_sizes', 'groomer_service_input', 'groomer_custom_services', 'groomer_selected_services', 'groomer_addon_input', 'groomer_custom_addons', 'groomer_selected_addons', 'groomer_services_pricing', 'groomer_addon_pricing'])) {
+        if (
+            in_array($propertyName, [
+                'fursgo_usage',
+                'account_type',
+                'location_types',
+                'full_name',
+                'business_email',
+                'business_name',
+                'business_registration_number',
+                'business_phone',
+                'freelance_service_home_address_line1',
+                'freelance_service_home_address_line2',
+                'freelance_base_postcode',
+                'freelance_travel_radius',
+                'business_grooming_address',
+                'business_space_types',
+                'business_accessibility_description',
+                'business_owner_id_paths',
+                'business_owner_id_images',
+                'business_owner_id_file_names',
+                'government_id_paths',
+                'government_id',
+                'government_id_file_names',
+                'insurance_certificate_upload',
+                'insurance_certificate_paths',
+                'insurance_certificate_file_names',
+                'id_documents',
+                'account_holder_name',
+                'account_number',
+                'sort_code',
+                'iban',
+                'business_display_name',
+                'business_tagline',
+                'business_bio',
+                'groomer_experience',
+                'groomer_specialties',
+                'groomer_pet_specialties',
+                'groomer_specialty_other',
+                'groomer_pet_sizes',
+                'groomer_service_input',
+                'groomer_custom_services',
+                'groomer_selected_services',
+                'groomer_addon_input',
+                'groomer_custom_addons',
+                'groomer_selected_addons',
+                'groomer_services_pricing',
+                'groomer_addon_pricing',
+            ])
+        ) {
             // Don't reset file arrays when other properties change
             return;
         }
 
-        if (in_array($propertyName, ['business_avatar_upload', 'business_gallery_pick', 'business_gallery_pending'], true)) {
+        if (in_array($propertyName, ['business_avatar_upload', 'business_gallery_pick', 'business_gallery_pending', 'business_credential_upload'], true)) {
             return;
         }
 
@@ -292,6 +395,13 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 $this->account_type = $dbAccountType;
             }
         }
+
+        if (Schema::hasColumn($table, 'select_location_type')) {
+            $dbLocations = $user->select_location_type ?? [];
+            if (is_array($dbLocations)) {
+                $this->location_types = array_values(array_filter($dbLocations, fn($value) => is_string($value) && in_array($value, ['space_visits', 'commercial_salon', 'home_studio', 'house_visit', 'mobile_van'], true)));
+            }
+        }
     }
 
     private function syncRealtimeVerificationComponentVisibility(): void
@@ -337,6 +447,84 @@ new #[Layout('layouts.dashboard')] class extends Component {
     }
 
     /**
+     * Resolve Role (groomer|space) for Step 4 copy/branching.
+     */
+    private function resolvePersonalFursgoUsage(): string
+    {
+        if (in_array($this->fursgo_usage, ['groomer', 'space'], true)) {
+            return $this->fursgo_usage;
+        }
+
+        $user = Auth::guard('groomer_spacer')->user();
+        if ($user instanceof GroomerSpacerProfile) {
+            $fromDb = $this->normalizeFursgoUsage((string) ($user->user_type ?? ''));
+            if (in_array($fromDb, ['groomer', 'space'], true)) {
+                return $fromDb;
+            }
+        }
+
+        return 'groomer';
+    }
+
+    /**
+     * Map select_location_type values to Alpine workMode.
+     *
+     * @param  array<int, mixed>|null  $locations
+     */
+    private function resolveWorkModeFromLocations(?array $locations = null): string
+    {
+        $locations = array_values(array_filter($locations ?? (is_array($this->location_types) ? $this->location_types : []), fn($value) => is_string($value) && $value !== ''));
+        $hasOwn = count(array_intersect($locations, ['home_studio', 'commercial_salon'])) > 0;
+        $hasMobile = count(array_intersect($locations, ['house_visit', 'mobile_van', 'space_visits'])) > 0;
+
+        return match (true) {
+            $hasOwn && $hasMobile => 'both',
+            $hasOwn => 'own_space',
+            $hasMobile => 'mobile',
+            default => '',
+        };
+    }
+
+    /**
+     * Step 4 location block variant from Figma (role × Where you work).
+     */
+    public function personalLocationSection(): string
+    {
+        if ($this->resolvePersonalFursgoUsage() === 'space') {
+            return 'your_space';
+        }
+
+        return match ($this->resolveWorkModeFromLocations()) {
+            'own_space' => 'grooming_address',
+            'both' => 'address_and_travel',
+            default => 'service_area',
+        };
+    }
+
+    /**
+     * Step 4 title — space hosts use "Verify your space account".
+     */
+    public function personalVerifyTitle(): string
+    {
+        return $this->resolvePersonalFursgoUsage() === 'space' ? 'Verify your space account' : 'Verify your groomer account';
+    }
+
+    /**
+     * Last Alpine account-payouts step to resume when backing from Step 4.
+     */
+    private function accountPayoutsResumeStep(): int
+    {
+        $usage = $this->resolvePersonalFursgoUsage();
+        $maxStep = $usage === 'space' ? 2 : 3;
+        $resume = (int) session('account_payouts_resume_step', 1);
+        if ($resume < 1) {
+            return 1;
+        }
+
+        return min($resume, $maxStep);
+    }
+
+    /**
      * Align build-profile session substep with persisted user_type (session can be stale after DB edits).
      */
     private function coerceBuildProfileSubstepToUserType(GroomerSpacerProfile $user, string $substep): string
@@ -347,6 +535,10 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
         }
         $hasDisplayName = trim((string) ($bb['display_name'] ?? '')) !== '';
+
+        if (in_array($substep, ['pets_services', 'addons_rules'], true)) {
+            return $substep;
+        }
 
         if ($usage === 'space') {
             if ($substep === 'groomer_profile') {
@@ -572,7 +764,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
     /**
      * Infer which "Build your profile" substep matches saved profile data (session-independent resume).
      *
-     * @return 'business_basics'|'groomer_profile'|'spacer_profile'|'legal_policy'|'start_grooming'
+     * @return 'business_basics'|'pets_services'|'addons_rules'|'groomer_profile'|'spacer_profile'|'legal_policy'|'start_grooming'
      */
     private function inferVerificationBuildProfileSubstep(GroomerSpacerProfile $user): string
     {
@@ -582,9 +774,38 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
         }
         $hasDisplayName = trim((string) ($bb['display_name'] ?? '')) !== '';
+        $focusDone = (string) ($bb['build_profile_focus_done'] ?? '');
+        $current = trim((string) ($bb['build_profile_current'] ?? ''));
+        $validCurrent = ['business_basics', 'pets_services', 'addons_rules', 'groomer_profile', 'spacer_profile', 'legal_policy', 'start_grooming'];
+
+        if (in_array($current, $validCurrent, true)) {
+            if ($current === 'start_grooming' && !$user->legal_policy_agreements) {
+                return 'legal_policy';
+            }
+
+            return $current;
+        }
 
         if (!$hasDisplayName) {
             return 'business_basics';
+        }
+
+        if ($focusDone === 'addons_rules') {
+            $pass = $this->normalizeBuildProfilePass($bb['build_profile_pass'] ?? 1);
+            // Pass 1 finished addons → open review pass (Figma Step 4); pass 2 finished → Legal.
+            if ($pass < 2) {
+                return 'business_basics';
+            }
+
+            return $user->legal_policy_agreements ? 'start_grooming' : 'legal_policy';
+        }
+
+        if ($focusDone === 'pets_services') {
+            return 'addons_rules';
+        }
+
+        if ($focusDone === 'details' && $this->normalizeBuildProfilePass($bb['build_profile_pass'] ?? 1) === 2) {
+            return 'pets_services';
         }
 
         if ($usage === 'groomer') {
@@ -602,7 +823,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $profileDone = $experience !== '' && is_array($petSpecs) && count($petSpecs) > 0 && is_array($petSizes) && count($petSizes) > 0;
 
             if (!$profileDone) {
-                return 'groomer_profile';
+                return 'pets_services';
             }
 
             return $user->legal_policy_agreements ? 'start_grooming' : 'legal_policy';
@@ -627,7 +848,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $profileDone = $bio !== '' && $anyService;
 
             if (!$profileDone) {
-                return 'spacer_profile';
+                return 'pets_services';
             }
 
             return $user->legal_policy_agreements ? 'start_grooming' : 'legal_policy';
@@ -663,12 +884,23 @@ new #[Layout('layouts.dashboard')] class extends Component {
     {
         $this->verification_review_mode = (bool) session('verification_review_mode', false);
 
-        if ((bool) session('verification_build_profile_step', false)) {
-            $validBuildSubsteps = ['business_basics', 'groomer_profile', 'spacer_profile', 'legal_policy', 'start_grooming'];
-            $sessionSub = (string) session('verification_build_profile_substep', '');
+        $persistedCurrent = $this->persistedBuildProfileCurrent($user);
+        $resumeBuildProfile = (bool) session('verification_build_profile_step', false) || $persistedCurrent !== '';
 
-            if (in_array($sessionSub, $validBuildSubsteps, true)) {
-                $substep = $this->coerceBuildProfileSubstepToUserType($user, $sessionSub);
+        if ($resumeBuildProfile) {
+            $validBuildSubsteps = ['business_basics', 'pets_services', 'addons_rules', 'groomer_profile', 'spacer_profile', 'legal_policy', 'start_grooming'];
+            $sessionSub = (string) session('verification_build_profile_substep', '');
+            // Prefer DB over session so a reload resumes the durable current step
+            // (stale session must not wipe Legal / later Build Profile progress).
+            $user->refresh();
+            $dbSub = $this->persistedBuildProfileCurrent($user);
+            $candidate = in_array($dbSub, $validBuildSubsteps, true) ? $dbSub : (in_array($sessionSub, $validBuildSubsteps, true) ? $sessionSub : '');
+
+            if ($candidate !== '') {
+                if (in_array($candidate, ['pets_services', 'addons_rules'], true)) {
+                    $this->build_profile_focus = $candidate;
+                }
+                $substep = $this->coerceBuildProfileSubstepToUserType($user, $candidate);
             } else {
                 $substep = $this->inferVerificationBuildProfileSubstep($user);
             }
@@ -677,6 +909,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 $substep = 'legal_policy';
             }
 
+            $this->hydrateBuildProfilePassFromUser($user);
             session(['verification_build_profile_step' => true]);
             $this->setBuildProfileSubstep($substep);
             $this->applyBuildProfileSubstepUi($user, $substep);
@@ -809,6 +1042,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
             'groomer-business-profile' => 'livewire.auth.business-verification-groomer-business-profile',
             'accuracy-confirm' => 'livewire.auth.business-verification-accuracy-confirm',
             'freelance-step' => 'livewire.auth.business-verification-freelance-step',
+            'registered-step' => 'livewire.auth.business-verification-registered-step',
             default => throw new \InvalidArgumentException("Unknown business-verification view [{$key}]."),
         };
     }
@@ -1165,9 +1399,24 @@ new #[Layout('layouts.dashboard')] class extends Component {
                     $this->freelance_service_home_address_line1 = $legacyTrading;
                 }
             }
+            $this->freelance_base_postcode = trim((string) ($freelanceDetails['base_postcode'] ?? ''));
+            if ($this->freelance_base_postcode === '' && $this->freelance_service_home_address_line1 !== '') {
+                // Prefer postcode when legacy address line looks like one (short UK-style value).
+                $legacyLine = $this->freelance_service_home_address_line1;
+                if (preg_match('/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i', $legacyLine)) {
+                    $this->freelance_base_postcode = strtoupper($legacyLine);
+                }
+            }
+            $savedRadius = trim((string) ($freelanceDetails['travel_radius'] ?? ''));
+            $this->freelance_travel_radius = $savedRadius !== '' ? $savedRadius : 'Up to 10 miles';
             $this->business_email = trim((string) ($freelanceDetails['contact_email'] ?? ''));
             $this->business_name = '';
             $this->business_registration_number = '';
+            $this->business_grooming_address = trim((string) ($freelanceDetails['grooming_address'] ?? ''));
+            $rawSpaceTypes = $freelanceDetails['space_types'] ?? [];
+            $allowedSpaceTypes = ['Private Rooms', 'Salon', 'Mobile Station', 'Garden / Shed', 'Other'];
+            $this->business_space_types = is_array($rawSpaceTypes) ? array_values(array_filter($rawSpaceTypes, fn($value) => is_string($value) && in_array($value, $allowedSpaceTypes, true))) : [];
+            $this->business_accessibility_description = trim((string) ($freelanceDetails['accessibility_description'] ?? ''));
             $this->business_phone = (string) ($freelanceDetails['contact_phone'] ?? '');
             $this->government_id_paths = GroomerSpacerProfile::governmentIdPathsFromFreelanceDetails($freelanceDetails);
             $this->government_id = [];
@@ -1179,6 +1428,9 @@ new #[Layout('layouts.dashboard')] class extends Component {
         } else {
             $this->freelance_service_home_address_line1 = '';
             $this->freelance_service_home_address_line2 = '';
+            $this->freelance_base_postcode = trim((string) ($businessDetails['base_postcode'] ?? ''));
+            $savedRadius = trim((string) ($businessDetails['travel_radius'] ?? ''));
+            $this->freelance_travel_radius = $savedRadius !== '' ? $savedRadius : 'Up to 10 miles';
             $this->government_id_paths = [];
             $this->government_id = [];
             $this->government_id_file_names = [];
@@ -1186,6 +1438,11 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $this->business_name = (string) ($businessDetails['business_name'] ?? '');
             $this->business_registration_number = (string) ($businessDetails['business_registration_number'] ?? '');
             $this->business_phone = (string) ($businessDetails['business_phone'] ?? '');
+            $this->business_grooming_address = trim((string) ($businessDetails['grooming_address'] ?? ''));
+            $rawSpaceTypes = $businessDetails['space_types'] ?? [];
+            $allowedSpaceTypes = ['Private Rooms', 'Salon', 'Mobile Station', 'Garden / Shed', 'Other'];
+            $this->business_space_types = is_array($rawSpaceTypes) ? array_values(array_filter($rawSpaceTypes, fn($value) => is_string($value) && in_array($value, $allowedSpaceTypes, true))) : [];
+            $this->business_accessibility_description = trim((string) ($businessDetails['accessibility_description'] ?? ''));
             $this->business_owner_id_paths = $this->uniqueStoredPaths(GroomerSpacerProfile::businessOwnerIdPathsFromBusinessDetails($businessDetails));
             if ($this->business_owner_id_paths === []) {
                 $legacyIdPaths = is_array($user->id_document_paths ?? null) ? $user->id_document_paths : [];
@@ -1562,7 +1819,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
             'select_location_type' => $locationTypesForSave,
         ]);
 
-        session()->forget(['business_verification_show_approved', 'verification_review_mode']);
+        session()->forget(['business_verification_show_approved', 'verification_review_mode', 'account_payouts_resume_step']);
         $this->verification_review_mode = false;
 
         $this->applyBusinessVerificationSubstep($this->personalInfoSubstepForAccountType($accountTypeForSave));
@@ -1586,7 +1843,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
     public function verifyBusiness(): void
     {
         $this->verification_review_mode = false;
-        session()->forget('verification_review_mode');
+        session()->forget(['verification_review_mode', 'account_payouts_resume_step']);
         $this->applyBusinessVerificationSubstep('account_payouts');
     }
 
@@ -1616,12 +1873,14 @@ new #[Layout('layouts.dashboard')] class extends Component {
         if ($this->showRegisteredBusiness || $this->showFreelance) {
             $this->verification_review_mode = false;
             session()->forget('verification_review_mode');
+            session(['account_payouts_resume_step' => $this->resolvePersonalFursgoUsage() === 'space' ? 2 : 3]);
             $this->applyBusinessVerificationSubstep('account_payouts');
 
             return;
         }
 
         if ($this->showAccountPayoutsForm) {
+            session()->forget('account_payouts_resume_step');
             $this->applyBusinessVerificationSubstep('background_checks');
         }
     }
@@ -1637,10 +1896,23 @@ new #[Layout('layouts.dashboard')] class extends Component {
         }
 
         if ($this->showLegalPolicyForm) {
+            if ($this->legal_policy_step > 1) {
+                $this->legal_policy_step = max(1, $this->legal_policy_step - 1);
+                $this->legal_terms_accepted = false;
+                $this->persistLegalPolicyWizardState();
+                $this->scrollBusinessVerificationStepToTop();
+
+                return;
+            }
+
+            $this->clearLegalPolicyWizardState();
             $usage = $this->normalizeFursgoUsage($user->user_type ?? '');
             $sub = $usage === 'space' ? 'spacer_profile' : 'groomer_profile';
+            $this->hydrateBuildProfilePassFromUser($user);
+            $this->persistBuildProfilePass($user, 2);
+            $this->build_profile_focus = 'addons_rules';
             session(['verification_build_profile_step' => true]);
-            $this->setBuildProfileSubstep($sub);
+            $this->setBuildProfileSubstep('addons_rules');
             $this->applyBuildProfileSubstepUi($user, $sub);
 
             return;
@@ -1648,17 +1920,44 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
         if ($this->showGroomerBusinessProfileForm || $this->showSpacerBusinessProfileForm) {
             session(['verification_build_profile_step' => true]);
-            $this->setBuildProfileSubstep('business_basics');
-            $this->enterBusinessBasicsStep($user, true);
+            $this->hydrateBuildProfilePassFromUser($user);
+            $prev = $this->previousBuildProfileFocus();
+            if ($prev === null || $prev === 'details') {
+                $this->build_profile_focus = 'details';
+                $this->setBuildProfileSubstep('details');
+                $this->enterBusinessBasicsStep($user, true);
+
+                return;
+            }
+
+            $this->build_profile_focus = $prev;
+            $this->setBuildProfileSubstep($prev);
+            $usage = $this->normalizeFursgoUsage($user->user_type ?? '');
+            $sub = $usage === 'space' ? 'spacer_profile' : 'groomer_profile';
+            $this->applyBuildProfileSubstepUi($user, $sub);
 
             return;
         }
 
         if ($this->showBusinessBasicsForm) {
+            $this->hydrateBuildProfilePassFromUser($user);
+            if ($this->normalizeBuildProfilePass() === 2) {
+                $usage = $this->normalizeFursgoUsage($user->user_type ?? '');
+                $sub = $usage === 'space' ? 'spacer_profile' : 'groomer_profile';
+                $this->persistBuildProfilePass($user, 1);
+                $this->build_profile_focus = 'addons_rules';
+                session(['verification_build_profile_step' => true]);
+                $this->setBuildProfileSubstep('addons_rules');
+                $this->applyBuildProfileSubstepUi($user, $sub);
+
+                return;
+            }
+
             if ($user->hasCompletedBusinessVerificationPersonalStep()) {
-                session()->forget(['verification_build_profile_step', 'verification_build_profile_substep']);
+                $this->leaveBuildProfilePhase($user);
                 $this->applyBusinessVerificationSubstep('verification_notices');
             } else {
+                session()->forget('account_payouts_resume_step');
                 $this->applyBusinessVerificationSubstep('account_payouts');
             }
 
@@ -1677,6 +1976,9 @@ new #[Layout('layouts.dashboard')] class extends Component {
         }
 
         session(['verification_build_profile_step' => true]);
+        $this->legal_policy_step = 5;
+        $this->legal_terms_accepted = true;
+        $this->persistLegalPolicyWizardState();
         $this->setBuildProfileSubstep('legal_policy');
         $this->applyBuildProfileSubstepUi($user, 'legal_policy');
     }
@@ -1733,7 +2035,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 'account_holder_name' => ['required', 'string', 'max:255'],
                 'account_number' => ['required', 'string', 'max:50'],
                 'sort_code' => ['required', 'string', 'max:20'],
-                'iban' => ['required', 'string', 'max:50'],
+                'iban' => ['nullable', 'string', 'max:50'],
                 'information_accuracy_confirmed' => ['accepted'],
             ]
             : [
@@ -1745,7 +2047,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 'account_holder_name' => ['required', 'string', 'max:255'],
                 'account_number' => ['required', 'string', 'max:50'],
                 'sort_code' => ['required', 'string', 'max:20'],
-                'iban' => ['required', 'string', 'max:50'],
+                'iban' => ['nullable', 'string', 'max:50'],
                 'information_accuracy_confirmed' => ['accepted'],
             ];
 
@@ -1780,14 +2082,39 @@ new #[Layout('layouts.dashboard')] class extends Component {
         }
 
         session()->forget('business_verification_show_approved');
-        session([
-            'verification_current_step' => '',
-            'verification_build_profile_step' => true,
-            'verification_build_profile_substep' => 'business_basics',
-        ]);
-        session()->save();
+        session(['verification_current_step' => '']);
 
-        $this->enterBusinessBasicsStep($user, true);
+        $validBuildSubsteps = ['business_basics', 'pets_services', 'addons_rules', 'groomer_profile', 'spacer_profile', 'legal_policy', 'start_grooming'];
+        $sessionSub = (string) session('verification_build_profile_substep', '');
+        $dbSub = $this->persistedBuildProfileCurrent($user);
+        $candidate = in_array($sessionSub, $validBuildSubsteps, true) ? $sessionSub : (in_array($dbSub, $validBuildSubsteps, true) ? $dbSub : '');
+        $substep = $candidate !== '' ? $this->coerceBuildProfileSubstepToUserType($user, $candidate) : $this->inferVerificationBuildProfileSubstep($user);
+
+        if ($substep === 'start_grooming' && !$user->legal_policy_agreements) {
+            $substep = 'legal_policy';
+        }
+
+        if (in_array($substep, ['pets_services', 'addons_rules'], true)) {
+            $this->build_profile_focus = $substep;
+        }
+
+        // Prefer opening Build Profile at Step 1 when resume would skip past Profile screens.
+        if (in_array($substep, ['legal_policy', 'start_grooming'], true) && !$user->legal_policy_agreements) {
+            $bb = $user->business_basics ?? [];
+            if (!is_array($bb)) {
+                $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
+            }
+            $focusDone = (string) ($bb['build_profile_focus_done'] ?? '');
+            if ($focusDone !== 'addons_rules' || (int) ($bb['build_profile_pass'] ?? 1) < 2) {
+                $substep = 'business_basics';
+                $this->build_profile_focus = 'details';
+                $this->build_profile_pass = 1;
+            }
+        }
+
+        $this->hydrateBuildProfilePassFromUser($user);
+        $this->setBuildProfileSubstep($substep);
+        $this->applyBuildProfileSubstepUi($user, $substep);
     }
 
     /**
@@ -1840,6 +2167,21 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
         $this->business_tagline = trim((string) ($bb['tagline'] ?? ''));
         $this->business_bio = trim((string) ($bb['bio'] ?? ''));
+        $this->business_owner_name = trim((string) ($bb['owner_name'] ?? ''));
+        if ($this->business_owner_name === '') {
+            $this->business_owner_name = trim((string) ($user->full_name ?? $this->full_name));
+        }
+        $this->business_years_experience = trim((string) ($bb['years_experience'] ?? ''));
+        $credPaths = $bb['credential_paths'] ?? [];
+        $this->business_credential_paths = is_array($credPaths) ? $this->uniqueStoredPaths(array_values(array_filter($credPaths, fn($p) => is_string($p) && $p !== ''))) : [];
+        $credLabels = $bb['credential_labels'] ?? [];
+        $this->business_credential_labels = is_array($credLabels) ? array_map(fn($v) => is_string($v) ? $v : '', $credLabels) : [];
+        $this->business_credential_upload = [];
+        $social = is_array($bb['social_links'] ?? null) ? $bb['social_links'] : [];
+        $this->social_facebook = trim((string) ($social['facebook'] ?? ''));
+        $this->social_instagram = trim((string) ($social['instagram'] ?? ''));
+        $this->social_x = trim((string) ($social['x'] ?? ''));
+        $this->social_tiktok = trim((string) ($social['tiktok'] ?? ''));
         $this->business_avatar_path = $this->normalizeStoredPublicPath((string) ($bb['profile_photo_path'] ?? ''));
         $this->business_gallery_paths = $this->galleryPathsFromBusinessBasics($bb);
 
@@ -1908,6 +2250,21 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $selectedRules = [];
         }
         $this->groomer_selected_rules = array_values(array_filter($selectedRules, fn($v) => is_string($v) && trim($v) !== ''));
+        $ruleModes = $groomerProfile['rule_modes'] ?? [];
+        $this->groomer_rule_modes = [];
+        if (is_array($ruleModes)) {
+            foreach ($ruleModes as $ruleName => $mode) {
+                if (!is_string($ruleName) || trim($ruleName) === '') {
+                    continue;
+                }
+                $this->groomer_rule_modes[trim($ruleName)] = $mode === 'cant' ? 'cant' : 'can';
+            }
+        }
+        foreach ($this->groomer_selected_rules as $ruleName) {
+            if (!isset($this->groomer_rule_modes[$ruleName])) {
+                $this->groomer_rule_modes[$ruleName] = 'can';
+            }
+        }
         if ($this->groomer_experience === '') {
             $this->groomer_experience = trim((string) ($bb['bio'] ?? $this->business_bio));
         }
@@ -2453,7 +2810,9 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
         try {
             $prev = $this->consumePendingDocUploadSnapshot('business_gallery_pending');
-            $this->business_gallery_pending = $this->reconcilePendingDocUploads($prev, $value, []);
+            $merged = $this->reconcilePendingDocUploads($prev, $value, []);
+            $room = max(0, self::GALLERY_MAX_PHOTOS - count($this->business_gallery_paths));
+            $this->business_gallery_pending = array_slice(array_values($merged), 0, $room);
         } finally {
             $this->mergingBusinessGalleryPending = false;
         }
@@ -2471,12 +2830,63 @@ new #[Layout('layouts.dashboard')] class extends Component {
             'business_gallery_pick' => ['file', 'mimes:jpg,jpeg,png,gif,webp', 'max:51200'],
         ]);
 
-        $room = 3 - count($this->business_gallery_paths) - count($this->business_gallery_pending);
+        $room = self::GALLERY_MAX_PHOTOS - count($this->business_gallery_paths) - count($this->business_gallery_pending);
         if ($room > 0) {
             $this->business_gallery_pending = [...$this->business_gallery_pending, $value];
         }
 
         $this->business_gallery_pick = null;
+    }
+
+    /**
+     * @return list<array{kind: string, key: string, url: string, path?: string, index?: int}>
+     */
+    public function profilePhotoTiles(): array
+    {
+        $tiles = [];
+
+        foreach ($this->business_gallery_paths as $index => $path) {
+            if (!is_string($path) || $path === '') {
+                continue;
+            }
+            $tiles[] = [
+                'kind' => 'stored',
+                'key' => 'stored-' . $path,
+                'url' => $this->publicDiskUrl($path),
+                'path' => $path,
+                'index' => (int) $index,
+            ];
+        }
+
+        foreach ($this->pendingBusinessGalleryUploads() as $index => $file) {
+            $url = '';
+            try {
+                if (method_exists($file, 'isPreviewable') ? $file->isPreviewable() : str_starts_with((string) $file->getMimeType(), 'image/')) {
+                    $url = $file->temporaryUrl();
+                }
+            } catch (\Throwable) {
+                $url = '';
+            }
+
+            $tiles[] = [
+                'kind' => 'pending',
+                'key' => 'pending-' . $index . '-' . $file->getFilename(),
+                'url' => $url,
+                'index' => (int) $index,
+            ];
+        }
+
+        return $tiles;
+    }
+
+    public function profilePhotoCount(): int
+    {
+        return count($this->profilePhotoTiles());
+    }
+
+    public function canAddProfilePhoto(): bool
+    {
+        return $this->profilePhotoCount() < self::GALLERY_MAX_PHOTOS;
     }
 
     public function removeBusinessAvatar(bool $includeStored = true): void
@@ -2588,6 +2998,24 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 return;
             }
         }
+    }
+
+    public function removeBusinessProfilePhotoPath(string $path): void
+    {
+        $path = $this->normalizeStoredPublicPath($path);
+        if ($path === '') {
+            return;
+        }
+
+        $needle = $this->normalizeStoragePathForLookup($path);
+        $avatarNeedle = $this->normalizeStoragePathForLookup((string) $this->business_avatar_path);
+        if ($avatarNeedle !== '' && $avatarNeedle === $needle) {
+            $this->removeBusinessAvatar(true);
+
+            return;
+        }
+
+        $this->removeBusinessGalleryStoredFile($path);
     }
 
     public function removeBusinessGalleryPending(int $index): void
@@ -2719,8 +3147,51 @@ new #[Layout('layouts.dashboard')] class extends Component {
         return true;
     }
 
+    /**
+     * Figma 658:* Legal screens (titles match Step 1–5 frames).
+     *
+     * @return array{title: string, download_label: string, bodies: list<array{heading: string, summary: string}>}
+     */
+    public function legalPolicyStepMeta(int $step = 0): array
+    {
+        $step = $step > 0 ? $step : $this->legal_policy_step;
+        $catalog = [
+            1 => [
+                'title' => 'Legal Agreements',
+                'download_label' => 'Download',
+                'bodies' => [['heading' => 'Provider Terms of Service', 'summary' => 'Outlines provider obligations, platform usage rules, fee structures, dispute handling, and account termination clauses.'], ['heading' => 'Privacy & Data Policy', 'summary' => 'Explains how provider data is stored, processed, and protected under GDPR and Fursgo’s privacy framework.'], ['heading' => 'Digital Services Act (DSA) Disclosure', 'summary' => 'EU-compliant transparency statement describing responsibilities, moderation rights, and provider reporting access.']],
+            ],
+            2 => [
+                'title' => 'Service & Operations Policies',
+                'download_label' => 'Download',
+                'bodies' => [['heading' => 'Service Quality & Conduct Policy', 'summary' => 'Defines grooming standards, hygiene requirements, communication expectations, and response times.'], ['heading' => 'Animal Welfare Policy', 'summary' => 'Clarifies provider responsibility for pet safety, humane handling, and emergency protocols.'], ['heading' => 'Health & Safety Policy', 'summary' => 'Details required health standards, safety equipment, and cleanliness checks for grooming environments.'], ['heading' => 'Insurance Policy (FursgoProtect)', 'summary' => 'Describes platform-provided coverage scope, exclusions, claim steps, and provider responsibilities during incidents.'], ['heading' => 'Compliance & Verification Policy', 'summary' => 'Explains verification expectations, document retention, and re-verification triggers.']],
+            ],
+            3 => [
+                'title' => 'Payments & Fees',
+                'download_label' => 'Download',
+                'bodies' => [['heading' => 'Payment & Payout Policy', 'summary' => 'Details transaction processing, payout timelines, commissions, and refund flow.'], ['heading' => 'Tax & Withholding Policy', 'summary' => 'States provider tax responsibilities and applicable regional withholding requirements.']],
+            ],
+            4 => [
+                'title' => 'Cancellations & Disputes',
+                'download_label' => 'Download',
+                'bodies' => [['heading' => 'Cancellation & Refund Policy', 'summary' => 'Explains rules for cancellations, fees for late cancellations, and refund procedures for clients.'], ['heading' => 'Dispute Resolution Policy', 'summary' => 'Details escalation process for service complaints or payment disputes.'], ['heading' => 'No-Show & Rescheduling Policy', 'summary' => 'Defines penalties or limits for no-shows and rescheduling.']],
+            ],
+            5 => [
+                'title' => 'Marketing & Content',
+                'download_label' => 'Download',
+                'bodies' => [['heading' => 'Media Use & Brand Policy', 'summary' => 'Outlines use of Fursgo brand assets, photo usage rights, and marketing content guidelines.'], ['heading' => 'Review & Feedback Policy', 'summary' => 'Describes how reviews are moderated, provider reply rights, and dispute resolution for unfair reviews.']],
+            ],
+        ];
+
+        return $catalog[$step] ?? $catalog[1];
+    }
+
     public function isLegalPolicyContinueEnabled(): bool
     {
+        if ($this->legal_policy_step < 5) {
+            return true;
+        }
+
         return $this->legal_terms_accepted;
     }
 
@@ -2729,10 +3200,35 @@ new #[Layout('layouts.dashboard')] class extends Component {
         $this->legal_agreements_expanded = !$this->legal_agreements_expanded;
     }
 
+    public function advanceLegalPolicyStep(): void
+    {
+        if ($this->legal_policy_step < 5) {
+            $this->legal_policy_step++;
+            $this->legal_terms_accepted = false;
+            $this->persistLegalPolicyWizardState();
+            $this->scrollBusinessVerificationStepToTop();
+
+            return;
+        }
+
+        $this->submitLegalPolicy();
+    }
+
+    public function updatedLegalTermsAccepted(): void
+    {
+        $this->persistLegalPolicyWizardState();
+    }
+
     public function submitLegalPolicy(): void
     {
         $user = Auth::guard('groomer_spacer')->user();
         if (!$user instanceof GroomerSpacerProfile) {
+            return;
+        }
+
+        if ($this->legal_policy_step < 5) {
+            $this->advanceLegalPolicyStep();
+
             return;
         }
 
@@ -2743,6 +3239,9 @@ new #[Layout('layouts.dashboard')] class extends Component {
         $user->update(['legal_policy_agreements' => true]);
 
         $this->legal_agreements_expanded = false;
+        $this->legal_policy_step = 1;
+        $this->legal_terms_accepted = false;
+        $this->clearLegalPolicyWizardState();
         $this->showLegalPolicyForm = false;
         $this->showStartEarningComplete = true;
 
@@ -2750,6 +3249,91 @@ new #[Layout('layouts.dashboard')] class extends Component {
         $this->setBuildProfileSubstep('start_grooming');
         session()->save();
         $this->scrollBusinessVerificationStepToTop();
+    }
+
+    /**
+     * Persist Legal wizard step (+ checkbox) so a full page reload resumes the same screen.
+     * Session for immediate resume; business_basics for durable resume (same pattern as build_profile_pass).
+     */
+    private function persistLegalPolicyWizardState(): void
+    {
+        $step = max(1, min(5, (int) $this->legal_policy_step));
+        $accepted = $step === 5 && (bool) $this->legal_terms_accepted;
+
+        session([
+            'verification_build_profile_step' => true,
+            'verification_build_profile_substep' => 'legal_policy',
+            'verification_legal_policy_step' => $step,
+            'verification_legal_terms_accepted' => $accepted,
+        ]);
+        session()->save();
+
+        $user = Auth::guard('groomer_spacer')->user();
+        if (!$user instanceof GroomerSpacerProfile) {
+            return;
+        }
+
+        $bb = $user->business_basics ?? [];
+        if (!is_array($bb)) {
+            $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
+        }
+
+        if (trim((string) ($bb['build_profile_current'] ?? '')) === 'legal_policy' && (int) ($bb['legal_policy_step'] ?? 0) === $step && (bool) ($bb['legal_terms_accepted'] ?? false) === $accepted) {
+            return;
+        }
+
+        $user->update([
+            'business_basics' => array_merge($bb, [
+                'build_profile_current' => 'legal_policy',
+                'legal_policy_step' => $step,
+                'legal_terms_accepted' => $accepted,
+            ]),
+        ]);
+    }
+
+    private function restoreLegalPolicyWizardState(): void
+    {
+        $step = (int) session('verification_legal_policy_step', 0);
+        $accepted = (bool) session('verification_legal_terms_accepted', false);
+
+        if ($step < 1) {
+            $user = Auth::guard('groomer_spacer')->user();
+            if ($user instanceof GroomerSpacerProfile) {
+                $bb = $user->business_basics ?? [];
+                if (!is_array($bb)) {
+                    $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
+                }
+                $step = (int) ($bb['legal_policy_step'] ?? 1);
+                $accepted = (bool) ($bb['legal_terms_accepted'] ?? false);
+            }
+        }
+
+        $step = max(1, min(5, $step > 0 ? $step : 1));
+        $this->legal_policy_step = $step;
+        $this->legal_terms_accepted = $step === 5 && $accepted;
+    }
+
+    private function clearLegalPolicyWizardState(): void
+    {
+        session()->forget(['verification_legal_policy_step', 'verification_legal_terms_accepted']);
+        session()->save();
+
+        $user = Auth::guard('groomer_spacer')->user();
+        if (!$user instanceof GroomerSpacerProfile) {
+            return;
+        }
+
+        $bb = $user->business_basics ?? [];
+        if (!is_array($bb)) {
+            $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
+        }
+
+        if (!isset($bb['legal_policy_step']) && !isset($bb['legal_terms_accepted'])) {
+            return;
+        }
+
+        unset($bb['legal_policy_step'], $bb['legal_terms_accepted']);
+        $user->update(['business_basics' => $bb]);
     }
 
     public function currentSidebarStep(): int
@@ -2805,25 +3389,125 @@ new #[Layout('layouts.dashboard')] class extends Component {
     }
 
     /**
+     * Ordered Build Profile focuses (groomer). Space keeps a parallel 3→6 mapping via spacer form.
+     *
+     * @return list<string>
+     */
+    public function buildProfileFocusOrder(): array
+    {
+        return ['details', 'pets_services', 'addons_rules'];
+    }
+
+    public function normalizeBuildProfileFocus(?string $focus = null): string
+    {
+        $focus = trim((string) ($focus ?? $this->build_profile_focus));
+        return match ($focus) {
+            'business_basics', 'details', 'media', 'photos', 'photos_credentials', '' => 'details',
+            'pets_services', 'pets', 'pet_preferences', 'services' => 'pets_services',
+            'addons_rules', 'addons', 'rules' => 'addons_rules',
+            default => in_array($focus, $this->buildProfileFocusOrder(), true) ? $focus : 'details',
+        };
+    }
+
+    /**
      * @return list<array{key: string, label: string}>
      */
     public function buildProfileSubsteps(): array
     {
-        return [['key' => 'business_basics', 'label' => 'Business Basics'], ['key' => 'about_business', 'label' => 'About Your Business']];
+        return [['key' => 'details', 'label' => 'Business details'], ['key' => 'pets_services', 'label' => 'Pets & services'], ['key' => 'addons_rules', 'label' => 'Add-ons & rules']];
     }
 
     public function currentBuildProfileSubstepKey(): string
     {
         if ($this->showGroomerBusinessProfileForm || $this->showSpacerBusinessProfileForm) {
-            return 'about_business';
+            $focus = $this->normalizeBuildProfileFocus();
+
+            return $focus === 'addons_rules' ? 'addons_rules' : 'pets_services';
         }
 
-        return 'business_basics';
+        return 'details';
+    }
+
+    public function currentBuildProfileStepNumber(): int
+    {
+        $focus = $this->normalizeBuildProfileFocus();
+        $order = $this->buildProfileFocusOrder();
+        $idx = array_search($focus, $order, true);
+        $base = $idx === false ? 1 : $idx + 1;
+        $pass = max(1, min(2, (int) $this->build_profile_pass));
+
+        return $base + ($pass - 1) * count($order);
+    }
+
+    private function normalizeBuildProfilePass(mixed $pass = null): int
+    {
+        $value = $pass ?? $this->build_profile_pass;
+
+        return max(1, min(2, (int) $value));
+    }
+
+    private function persistBuildProfilePass(GroomerSpacerProfile $user, int $pass): void
+    {
+        $pass = $this->normalizeBuildProfilePass($pass);
+        $this->build_profile_pass = $pass;
+
+        $bb = $user->business_basics ?? [];
+        if (!is_array($bb)) {
+            $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
+        }
+
+        if ((int) ($bb['build_profile_pass'] ?? 1) === $pass) {
+            return;
+        }
+
+        $user->update([
+            'business_basics' => array_merge($bb, [
+                'build_profile_pass' => $pass,
+            ]),
+        ]);
+    }
+
+    private function hydrateBuildProfilePassFromUser(GroomerSpacerProfile $user): void
+    {
+        $bb = $user->business_basics ?? [];
+        if (!is_array($bb)) {
+            $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
+        }
+
+        $this->build_profile_pass = $this->normalizeBuildProfilePass($bb['build_profile_pass'] ?? 1);
+    }
+
+    public function nextBuildProfileFocus(?string $from = null): ?string
+    {
+        $order = $this->buildProfileFocusOrder();
+        $from = $this->normalizeBuildProfileFocus($from);
+        $idx = array_search($from, $order, true);
+        if ($idx === false || $idx >= count($order) - 1) {
+            return null;
+        }
+
+        return $order[$idx + 1];
+    }
+
+    public function previousBuildProfileFocus(?string $from = null): ?string
+    {
+        $order = $this->buildProfileFocusOrder();
+        $from = $this->normalizeBuildProfileFocus($from);
+        $idx = array_search($from, $order, true);
+        if ($idx === false || $idx <= 0) {
+            return null;
+        }
+
+        return $order[$idx - 1];
     }
 
     private function hasEnteredBuildProfilePhase(GroomerSpacerProfile $user): bool
     {
         if ((bool) session('verification_build_profile_step', false)) {
+            return true;
+        }
+
+        if ($this->persistedBuildProfileCurrent($user) !== '') {
             return true;
         }
 
@@ -2833,6 +3517,19 @@ new #[Layout('layouts.dashboard')] class extends Component {
         }
 
         return trim((string) ($bb['display_name'] ?? '')) !== '';
+    }
+
+    /**
+     * Last Build Your Profile substep persisted on the profile (reload fallback).
+     */
+    private function persistedBuildProfileCurrent(GroomerSpacerProfile $user): string
+    {
+        $bb = $user->business_basics ?? [];
+        if (!is_array($bb)) {
+            $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
+        }
+
+        return trim((string) ($bb['build_profile_current'] ?? ''));
     }
 
     private function maxUnlockedBusinessVerificationSubstepIndex(GroomerSpacerProfile $user): int
@@ -2874,6 +3571,15 @@ new #[Layout('layouts.dashboard')] class extends Component {
         $hasDisplayName = trim((string) ($bb['display_name'] ?? '')) !== '';
         if (!$hasDisplayName) {
             return 0;
+        }
+
+        // 0 = basics only, 1 = pets/services unlocked, 2 = addons/rules unlocked
+        $focusDone = (string) ($bb['build_profile_focus_done'] ?? '');
+        if ($focusDone === 'addons_rules' || $user->legal_policy_agreements) {
+            return 2;
+        }
+        if ($focusDone === 'pets_services') {
+            return 2;
         }
 
         $usage = $this->normalizeFursgoUsage($user->user_type ?? '');
@@ -2943,7 +3649,8 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
         return match ($key) {
             'business_basics' => true,
-            'about_business' => $maxIdx >= 1,
+            'pets_services', 'about_business', 'groomer_profile', 'spacer_profile' => $maxIdx >= 1,
+            'addons_rules' => $maxIdx >= 2,
             default => false,
         };
     }
@@ -2958,7 +3665,10 @@ new #[Layout('layouts.dashboard')] class extends Component {
             return;
         }
 
-        session()->forget(['verification_build_profile_step', 'verification_build_profile_substep']);
+        $this->leaveBuildProfilePhase($user);
+        if ($key === 'account_payouts') {
+            session()->forget('account_payouts_resume_step');
+        }
         if (in_array($key, ['registered_business', 'freelance_groomer'], true)) {
             $key = $this->reconcilePersonalInfoSubstepWithDb($user, $key);
         }
@@ -2979,15 +3689,23 @@ new #[Layout('layouts.dashboard')] class extends Component {
         session()->save();
 
         if ($key === 'business_basics') {
+            $this->build_profile_focus = 'details';
             $this->setBuildProfileSubstep('business_basics');
             $this->enterBusinessBasicsStep($user, true);
 
             return;
         }
 
+        if ($key === 'addons_rules') {
+            $this->build_profile_focus = 'addons_rules';
+        } else {
+            $this->build_profile_focus = 'pets_services';
+            $key = 'pets_services';
+        }
+
         $usage = $this->normalizeFursgoUsage($user->user_type ?? '');
         $sub = $usage === 'space' ? 'spacer_profile' : 'groomer_profile';
-        $this->setBuildProfileSubstep($sub);
+        $this->setBuildProfileSubstep($key);
         $this->applyBuildProfileSubstepUi($user, $sub);
     }
 
@@ -3093,6 +3811,37 @@ new #[Layout('layouts.dashboard')] class extends Component {
     private function applyBuildProfileSubstepUi(GroomerSpacerProfile $user, string $buildProfileSubstep): void
     {
         $buildProfileSubstep = $this->coerceBuildProfileSubstepToUserType($user, $buildProfileSubstep);
+
+        // Legal / start-earning are not Build Profile focus screens. Never remap them
+        // through normalizeBuildProfileFocus() (unknown keys collapse to "details").
+        if (!in_array($buildProfileSubstep, ['legal_policy', 'start_grooming'], true)) {
+            $sessionFocus = (string) session('verification_build_profile_substep', '');
+            $focusKeys = $this->buildProfileFocusOrder();
+            $legacyFocusKeys = array_merge($focusKeys, ['pets_services', 'addons_rules', 'business_basics', 'media', 'details']);
+
+            if (in_array($sessionFocus, $legacyFocusKeys, true)) {
+                $this->build_profile_focus = $this->normalizeBuildProfileFocus($sessionFocus);
+            } elseif (in_array($buildProfileSubstep, $focusKeys, true)) {
+                $this->build_profile_focus = $this->normalizeBuildProfileFocus($buildProfileSubstep);
+            } elseif (in_array($buildProfileSubstep, ['groomer_profile', 'spacer_profile'], true) && !in_array($this->normalizeBuildProfileFocus(), ['pets_services', 'addons_rules'], true)) {
+                $this->build_profile_focus = 'pets_services';
+            }
+
+            $focus = $this->normalizeBuildProfileFocus();
+            if (in_array($buildProfileSubstep, ['pets', 'pets_services', 'services', 'addons', 'addons_rules', 'rules'], true) || in_array($focus, ['pets_services', 'addons_rules'], true)) {
+                if (in_array($buildProfileSubstep, ['pets', 'pets_services', 'services', 'addons', 'addons_rules', 'rules'], true)) {
+                    $this->build_profile_focus = $this->normalizeBuildProfileFocus($buildProfileSubstep);
+                    $focus = $this->build_profile_focus;
+                }
+                $buildProfileSubstep = $this->normalizeFursgoUsage($user->user_type ?? '') === 'space' ? 'spacer_profile' : 'groomer_profile';
+            } elseif (in_array($buildProfileSubstep, ['details', 'media', 'business_basics'], true) || $focus === 'details') {
+                if (in_array($buildProfileSubstep, ['details', 'media', 'business_basics'], true)) {
+                    $this->build_profile_focus = $this->normalizeBuildProfileFocus($buildProfileSubstep);
+                }
+                $buildProfileSubstep = 'business_basics';
+            }
+        }
+
         $hydrateBasics = !in_array($buildProfileSubstep, ['legal_policy', 'start_grooming'], true);
         $this->enterBusinessBasicsStep($user, false, $hydrateBasics, false);
         if ($buildProfileSubstep === 'groomer_profile') {
@@ -3113,6 +3862,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $this->showSpacerBusinessProfileForm = false;
             $this->showLegalPolicyForm = true;
             $this->showStartEarningComplete = false;
+            $this->restoreLegalPolicyWizardState();
             if ($user->legal_policy_agreements) {
                 $this->legal_terms_accepted = true;
                 $this->legal_privacy_accepted = true;
@@ -3129,13 +3879,15 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $this->showSpacerBusinessProfileForm = false;
             $this->showLegalPolicyForm = false;
             $this->showStartEarningComplete = false;
+            $this->build_profile_focus = 'details';
         }
         $this->scrollBusinessVerificationStepToTop();
     }
 
     private function applySidebarStepOneForGroomerSpaceUser(GroomerSpacerProfile $user): void
     {
-        session()->forget(['verification_build_profile_step', 'verification_build_profile_substep', 'verification_review_mode', 'business_verification_show_approved']);
+        $this->leaveBuildProfilePhase($user);
+        session()->forget(['verification_review_mode', 'business_verification_show_approved']);
         $this->verification_review_mode = false;
         $this->applyBusinessVerificationSubstep('background_checks');
     }
@@ -3150,10 +3902,11 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $key = 'business_basics';
         }
 
-        if ($key === 'about_business') {
+        if (in_array($key, ['pets', 'services', 'addons', 'rules', 'pets_services', 'addons_rules', 'about_business', 'groomer_profile', 'spacer_profile'], true)) {
             $usage = $this->normalizeFursgoUsage($user->user_type ?? '');
             $sub = $usage === 'space' ? 'spacer_profile' : 'groomer_profile';
-            session(['verification_build_profile_substep' => $sub]);
+            $this->build_profile_focus = $this->normalizeBuildProfileFocus(in_array($key, ['pets', 'services', 'addons', 'rules', 'pets_services', 'addons_rules'], true) ? $key : 'pets_services');
+            session(['verification_build_profile_substep' => $this->build_profile_focus]);
             session()->save();
             $this->applyBuildProfileSubstepUi($user, $sub);
 
@@ -3162,6 +3915,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
         session(['verification_build_profile_substep' => 'business_basics']);
         session()->save();
+        $this->build_profile_focus = 'details';
         $this->enterBusinessBasicsStep($user, true);
     }
 
@@ -3335,8 +4089,53 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
     private function setBuildProfileSubstep(string $substep): void
     {
-        session(['verification_build_profile_substep' => $substep]);
+        session([
+            'verification_build_profile_step' => true,
+            'verification_build_profile_substep' => $substep,
+        ]);
         session()->save();
+
+        $user = Auth::guard('groomer_spacer')->user();
+        if (!$user instanceof GroomerSpacerProfile) {
+            return;
+        }
+
+        $bb = $user->business_basics ?? [];
+        if (!is_array($bb)) {
+            $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
+        }
+
+        if (trim((string) ($bb['build_profile_current'] ?? '')) === $substep) {
+            return;
+        }
+
+        $user->update([
+            'business_basics' => array_merge($bb, [
+                'build_profile_current' => $substep,
+            ]),
+        ]);
+    }
+
+    /**
+     * Clear Build Your Profile resume markers (session + DB) when leaving that phase.
+     */
+    private function leaveBuildProfilePhase(GroomerSpacerProfile $user): void
+    {
+        session()->forget(['verification_build_profile_step', 'verification_build_profile_substep']);
+        session()->save();
+
+        $bb = $user->business_basics ?? [];
+        if (!is_array($bb)) {
+            $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
+        }
+
+        if (!array_key_exists('build_profile_current', $bb) && !array_key_exists('build_profile_pass', $bb)) {
+            return;
+        }
+
+        unset($bb['build_profile_current'], $bb['build_profile_pass']);
+        $this->build_profile_pass = 1;
+        $user->update(['business_basics' => $bb]);
     }
 
     public function submitBusinessBasics(): void
@@ -3373,6 +4172,10 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 $gallery[] = $file->store($dir, 'public');
             }
         }
+        $gallery = $this->uniqueStoredPaths(array_values(array_filter($gallery, fn($p) => is_string($p) && $p !== '')));
+        if ($avatarPath === '' && count($gallery) > 0) {
+            $avatarPath = (string) $gallery[0];
+        }
 
         $existing = $user->business_basics ?? [];
         if (!is_array($existing)) {
@@ -3384,11 +4187,35 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $groomerProfile = is_string($groomerProfile) ? (json_decode($groomerProfile, true) ?: []) : [];
         }
 
+        $credentialPaths = $this->business_credential_paths;
+        $credentialLabels = $this->business_credential_labels;
+        $credUploads = is_array($this->business_credential_upload) ? $this->business_credential_upload : [];
+        foreach ($credUploads as $file) {
+            if ($file instanceof TemporaryUploadedFile) {
+                $dir = $this->storageDirectoryForUpload($file, 'groomer_spacer_credentials');
+                $path = $file->store($dir, 'public');
+                $credentialPaths[] = $path;
+                $credentialLabels[$path] = (string) ($credentialLabels[$path] ?? '');
+            }
+        }
+        $credentialPaths = $this->uniqueStoredPaths(array_values(array_filter($credentialPaths, fn($p) => is_string($p) && $p !== '')));
+        $credentialLabels = $this->intersectFileNamesWithPaths($credentialLabels, $credentialPaths);
+
         $user->update([
             'business_basics' => array_merge($existing, [
                 'display_name' => trim($this->business_display_name),
+                'owner_name' => trim($this->business_owner_name),
                 'tagline' => trim($this->business_tagline),
                 'bio' => trim($this->business_bio),
+                'years_experience' => trim($this->business_years_experience),
+                'credential_paths' => $credentialPaths,
+                'credential_labels' => $credentialLabels,
+                'social_links' => [
+                    'facebook' => trim($this->social_facebook),
+                    'instagram' => trim($this->social_instagram),
+                    'x' => trim($this->social_x),
+                    'tiktok' => trim($this->social_tiktok),
+                ],
                 'profile_photo_path' => $avatarPath,
                 'gallery_paths' => $gallery,
                 'pet_specialties' => array_values($this->groomer_pet_specialties),
@@ -3396,6 +4223,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 'pet_sizes' => array_values($this->groomer_pet_sizes),
             ]),
             'groomer_business_profile' => array_merge($groomerProfile, [
+                'experience' => trim($this->business_years_experience) !== '' ? trim($this->business_years_experience) : trim((string) ($groomerProfile['experience'] ?? '')),
                 'pet_specialties' => array_values($this->groomer_pet_specialties),
                 'specialty_other' => trim($this->groomer_specialty_other),
                 'pet_sizes' => array_values($this->groomer_pet_sizes),
@@ -3404,8 +4232,12 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
         $this->business_gallery_pending = [];
         $this->business_avatar_upload = null;
+        $this->business_credential_upload = [];
+        $this->business_credential_paths = $credentialPaths;
+        $this->business_credential_labels = $credentialLabels;
         $this->business_gallery_paths = $gallery;
         $this->business_avatar_path = $avatarPath;
+
         $this->showBusinessBasicsForm = false;
         $usage = $this->normalizeFursgoUsage($this->fursgo_usage);
         if (!in_array($usage, ['groomer', 'space'], true)) {
@@ -3416,19 +4248,68 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $user->update(['user_type' => $usage]);
             $this->fursgo_usage = $usage;
         }
+        $this->hydrateBuildProfilePassFromUser($user);
+        $this->build_profile_focus = 'pets_services';
         $this->showGroomerBusinessProfileForm = $usage === 'groomer';
         $this->showSpacerBusinessProfileForm = $usage === 'space';
         if ($this->showGroomerBusinessProfileForm || $this->showSpacerBusinessProfileForm) {
             session(['verification_build_profile_step' => true]);
             session()->save();
         }
-        if ($this->showGroomerBusinessProfileForm) {
-            $this->setBuildProfileSubstep('groomer_profile');
-        } elseif ($this->showSpacerBusinessProfileForm) {
-            $this->setBuildProfileSubstep('spacer_profile');
-        }
+        $this->setBuildProfileSubstep('pets_services');
+        $this->persistBuildProfilePass($user, $this->normalizeBuildProfilePass());
 
         $this->scrollBusinessVerificationStepToTop();
+    }
+
+    public function continueBuildProfileFocus(): void
+    {
+        $user = Auth::guard('groomer_spacer')->user();
+        if (!$user instanceof GroomerSpacerProfile) {
+            return;
+        }
+
+        $focus = $this->normalizeBuildProfileFocus();
+        $next = $this->nextBuildProfileFocus($focus);
+        $existing = $user->business_basics ?? [];
+        if (!is_array($existing)) {
+            $existing = is_string($existing) ? (json_decode($existing, true) ?: []) : [];
+        }
+        $user->update([
+            'business_basics' => array_merge($existing, [
+                'build_profile_focus_done' => $focus,
+            ]),
+        ]);
+
+        if ($next === null) {
+            return;
+        }
+
+        $this->build_profile_focus = $next;
+        $this->setBuildProfileSubstep($next);
+        $usage = $this->normalizeFursgoUsage($user->user_type ?? '');
+        $sub = $usage === 'space' ? 'spacer_profile' : 'groomer_profile';
+        $this->applyBuildProfileSubstepUi($user, $sub);
+    }
+
+    public function removeBusinessCredentialPath(string $path): void
+    {
+        $path = $this->normalizeStoredPublicPath($path);
+        if ($path === '') {
+            return;
+        }
+        $this->business_credential_paths = $this->removeStoredPathFromList($this->business_credential_paths ?? [], $path);
+        unset($this->business_credential_labels[$path]);
+        $this->deleteStoredUpload($path);
+    }
+
+    public function setBusinessCredentialLabel(string $path, string $label): void
+    {
+        $path = $this->normalizeStoredPublicPath($path);
+        if ($path === '') {
+            return;
+        }
+        $this->business_credential_labels[$path] = trim($label);
     }
 
     public function spacerBusinessProfileClientState(): array
@@ -3602,6 +4483,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
             'ruleCatalog' => $this->groomerRulesCatalog(),
             'customRules' => $this->groomer_custom_rules,
             'selectedRules' => $this->groomer_selected_rules,
+            'ruleModes' => $this->groomer_rule_modes,
             'serviceDefaultDescriptions' => $defaultDescriptions,
         ];
     }
@@ -3629,6 +4511,21 @@ new #[Layout('layouts.dashboard')] class extends Component {
         $this->groomer_custom_rules = is_array($customRules) ? array_values(array_filter($customRules, fn($v) => is_string($v) && trim($v) !== '')) : [];
         $selectedRules = $form['selectedRules'] ?? [];
         $this->groomer_selected_rules = is_array($selectedRules) ? array_values(array_filter($selectedRules, fn($v) => is_string($v) && trim($v) !== '')) : [];
+        $ruleModes = $form['ruleModes'] ?? [];
+        $this->groomer_rule_modes = [];
+        if (is_array($ruleModes)) {
+            foreach ($ruleModes as $ruleName => $mode) {
+                if (!is_string($ruleName) || trim($ruleName) === '') {
+                    continue;
+                }
+                $this->groomer_rule_modes[trim($ruleName)] = $mode === 'cant' ? 'cant' : 'can';
+            }
+        }
+        foreach ($this->groomer_selected_rules as $ruleName) {
+            if (!isset($this->groomer_rule_modes[$ruleName])) {
+                $this->groomer_rule_modes[$ruleName] = 'can';
+            }
+        }
         $servicesPricing = $form['servicesPricing'] ?? [];
         $this->groomer_services_pricing = is_array($servicesPricing) ? $servicesPricing : [];
         $addonPricing = $form['addonPricing'] ?? [];
@@ -3706,12 +4603,53 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 'selected_services' => array_values($this->groomer_selected_services),
                 'custom_rules' => array_values($this->groomer_custom_rules),
                 'selected_rules' => array_values($this->groomer_selected_rules),
+                'rule_modes' => $this->groomer_rule_modes,
                 'services' => $this->groomer_services_pricing,
                 'addon_pricing' => $this->groomer_addon_pricing,
             ],
         ]);
+
+        $focus = $this->normalizeBuildProfileFocus();
+        $next = $this->nextBuildProfileFocus($focus);
+        $this->hydrateBuildProfilePassFromUser($user);
+        $pass = $this->normalizeBuildProfilePass();
+
+        $bb = $user->business_basics ?? [];
+        if (!is_array($bb)) {
+            $bb = is_string($bb) ? (json_decode($bb, true) ?: []) : [];
+        }
+        $user->update([
+            'business_basics' => array_merge($bb, [
+                'build_profile_focus_done' => $focus,
+                'build_profile_pass' => $pass,
+            ]),
+        ]);
+
+        if ($next !== null) {
+            $this->build_profile_focus = $next;
+            $this->setBuildProfileSubstep($next);
+            $this->showGroomerBusinessProfileForm = true;
+            $this->showLegalPolicyForm = false;
+            $this->scrollBusinessVerificationStepToTop();
+
+            return;
+        }
+
+        // Figma Profile Step 4–6: second pass through the same three screens before Legal.
+        if ($pass < 2) {
+            $this->persistBuildProfilePass($user, 2);
+            $this->build_profile_focus = 'details';
+            $this->setBuildProfileSubstep('business_basics');
+            $this->enterBusinessBasicsStep($user, true);
+
+            return;
+        }
+
         $this->showGroomerBusinessProfileForm = false;
         $this->showLegalPolicyForm = true;
+        $this->legal_policy_step = 1;
+        $this->legal_terms_accepted = false;
+        $this->persistLegalPolicyWizardState();
         $this->setBuildProfileSubstep('legal_policy');
         $this->scrollBusinessVerificationStepToTop();
     }
@@ -3766,6 +4704,9 @@ new #[Layout('layouts.dashboard')] class extends Component {
         $this->showSpacerBusinessProfileForm = false;
         $this->showStartEarningComplete = false;
         $this->showLegalPolicyForm = true;
+        $this->legal_policy_step = 1;
+        $this->legal_terms_accepted = false;
+        $this->persistLegalPolicyWizardState();
         $this->setBuildProfileSubstep('legal_policy');
         $this->scrollBusinessVerificationStepToTop();
     }
@@ -3878,6 +4819,12 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 'business_email' => ['nullable', 'string', 'max:255'],
                 'freelance_service_home_address_line1' => ['nullable', 'string', 'max:500'],
                 'freelance_service_home_address_line2' => ['nullable', 'string', 'max:500'],
+                'freelance_base_postcode' => ['nullable', 'string', 'max:20'],
+                'freelance_travel_radius' => ['nullable', 'string', 'max:50'],
+                'business_grooming_address' => ['nullable', 'string', 'max:500'],
+                'business_space_types' => ['nullable', 'array'],
+                'business_space_types.*' => ['string', 'in:Private Rooms,Salon,Mobile Station,Garden / Shed,Other'],
+                'business_accessibility_description' => ['nullable', 'string', 'max:1000'],
                 'business_phone' => ['nullable', 'string', 'max:20'],
                 'government_id' => ['nullable', 'array'],
                 'id_documents' => ['nullable', 'array'],
@@ -3895,6 +4842,12 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 'business_name' => ['nullable', 'string', 'max:255'],
                 'business_registration_number' => ['nullable', 'string', 'max:255'],
                 'business_phone' => ['nullable', 'string', 'max:20'],
+                'business_grooming_address' => ['nullable', 'string', 'max:500'],
+                'business_space_types' => ['nullable', 'array'],
+                'business_space_types.*' => ['string', 'in:Private Rooms,Salon,Mobile Station,Garden / Shed,Other'],
+                'business_accessibility_description' => ['nullable', 'string', 'max:1000'],
+                'freelance_base_postcode' => ['nullable', 'string', 'max:20'],
+                'freelance_travel_radius' => ['nullable', 'string', 'max:50'],
                 'business_owner_id_images' => ['nullable', 'array'],
                 'business_owner_id_paths' => ['nullable', 'array'],
                 'id_documents' => ['nullable', 'array'],
@@ -4030,9 +4983,17 @@ new #[Layout('layouts.dashboard')] class extends Component {
                     $existingFreelance = is_string($existingFreelance) ? (json_decode($existingFreelance, true) ?: []) : [];
                 }
 
+                $allowedSpaceTypes = ['Private Rooms', 'Salon', 'Mobile Station', 'Garden / Shed', 'Other'];
+                $spaceTypesForSave = is_array($this->business_space_types) ? array_values(array_filter($this->business_space_types, fn($value) => is_string($value) && in_array($value, $allowedSpaceTypes, true))) : [];
+
                 $freelanceDetailsPayload = [
                     'service_home_address_line1' => trim((string) ($this->freelance_service_home_address_line1 ?? '')),
                     'service_home_address_line2' => trim((string) ($this->freelance_service_home_address_line2 ?? '')),
+                    'base_postcode' => trim((string) ($this->freelance_base_postcode ?? '')),
+                    'travel_radius' => trim((string) ($this->freelance_travel_radius ?? '')),
+                    'grooming_address' => trim((string) ($this->business_grooming_address ?? '')),
+                    'space_types' => $spaceTypesForSave,
+                    'accessibility_description' => trim((string) ($this->business_accessibility_description ?? '')),
                     'contact_email' => trim((string) $this->business_email),
                     'contact_phone' => trim((string) $this->business_phone),
                     'government_id' => $governmentIdPaths,
@@ -4065,11 +5026,19 @@ new #[Layout('layouts.dashboard')] class extends Component {
                     $existingBusiness = is_string($existingBusiness) ? (json_decode($existingBusiness, true) ?: []) : [];
                 }
 
+                $allowedSpaceTypes = ['Private Rooms', 'Salon', 'Mobile Station', 'Garden / Shed', 'Other'];
+                $spaceTypesForSave = is_array($this->business_space_types) ? array_values(array_filter($this->business_space_types, fn($value) => is_string($value) && in_array($value, $allowedSpaceTypes, true))) : [];
+
                 $businessDetailsPayload = [
                     'business_name' => $this->business_name,
                     'business_registration_number' => $this->business_registration_number,
                     'business_phone' => $this->business_phone,
                     'business_email' => $this->business_email,
+                    'grooming_address' => trim((string) ($this->business_grooming_address ?? '')),
+                    'space_types' => $spaceTypesForSave,
+                    'accessibility_description' => trim((string) ($this->business_accessibility_description ?? '')),
+                    'base_postcode' => trim((string) ($this->freelance_base_postcode ?? '')),
+                    'travel_radius' => trim((string) ($this->freelance_travel_radius ?? '')),
                     'business_owner_id_images' => $businessOwnerIdImagePaths,
                     'business_owner_id_file_names' => $businessOwnerIdFileNames,
                 ];
@@ -4115,7 +5084,8 @@ new #[Layout('layouts.dashboard')] class extends Component {
             $this->government_id_file_names = $governmentIdFileNames;
             $this->government_id = [];
 
-            session()->forget(['verification_build_profile_step', 'verification_build_profile_substep', 'verification_review_mode']);
+            $this->leaveBuildProfilePhase($user);
+            session()->forget('verification_review_mode');
             $this->verification_review_mode = false;
 
             if ($status === 'approved') {
@@ -4195,12 +5165,38 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
     public function activeSidebarStepLabel(): string
     {
-        return match ($this->currentSidebarStep()) {
-            4 => 'Start Grooming & Earning!',
-            3 => 'Legal & Policy Agreement',
-            2 => 'Build Your Profile',
-            default => 'Verify & Qualify',
-        };
+        // Figma keeps the sidebar hero title as "Verify & Qualify" across Build Profile.
+        return 'Verify & Qualify';
+    }
+
+    public function updatedBusinessCredentialUpload($value): void
+    {
+        $uploads = is_array($value) ? $value : ($value ? [$value] : []);
+        $paths = $this->business_credential_paths;
+        $labels = $this->business_credential_labels;
+        $stored = false;
+
+        foreach ($uploads as $file) {
+            if ($file instanceof TemporaryUploadedFile) {
+                $dir = $this->storageDirectoryForUpload($file, 'groomer_spacer_credentials');
+                $path = $file->store($dir, 'public');
+                $paths[] = $path;
+                if (!isset($labels[$path])) {
+                    $labels[$path] = '';
+                }
+                $stored = true;
+            }
+        }
+
+        if (!$stored) {
+            return;
+        }
+
+        $this->business_credential_paths = $this->uniqueStoredPaths(array_values(array_filter($paths, fn($p) => is_string($p) && $p !== '')));
+        $this->business_credential_labels = $this->intersectFileNamesWithPaths($labels, $this->business_credential_paths);
+        $this->business_credential_upload = [];
+        $this->dispatch('vq-doc-upload-reset', id: 'profile-credentials');
+        $this->js("window.vqDocUploadReset && window.vqDocUploadReset('profile-credentials')");
     }
 
     public function activeContentScreenLabel(): string
@@ -4237,12 +5233,13 @@ new #[Layout('layouts.dashboard')] class extends Component {
 
 @pushOnce('styles')
     <link rel="stylesheet" href="{{ asset('css/vq-doc-upload.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/vq-bp-figma.css') }}?v={{ filemtime(public_path('css/vq-bp-figma.css')) ?: time() }}">
 @endPushOnce
 
 @pushOnce('script')
-    <script src="{{ asset('js/vq-doc-upload.js') }}"></script>
-    <script src="{{ asset('js/vq-groomer-business-profile.js') }}"></script>
-    <script src="{{ asset('js/vq-spacer-business-profile.js') }}"></script>
+    <script src="{{ asset('js/vq-doc-upload.js') }}?v={{ filemtime(public_path('js/vq-doc-upload.js')) ?: time() }}"></script>
+    <script src="{{ asset('js/vq-groomer-business-profile.js') }}?v={{ filemtime(public_path('js/vq-groomer-business-profile.js')) ?: time() }}"></script>
+    <script src="{{ asset('js/vq-spacer-business-profile.js') }}?v={{ filemtime(public_path('js/vq-spacer-business-profile.js')) ?: time() }}"></script>
 @endPushOnce
 
 <section
@@ -4265,36 +5262,35 @@ new #[Layout('layouts.dashboard')] class extends Component {
                     @php
                         $currentSidebarStep = $this->currentSidebarStep();
                         $sidebarSteps = [
-                            1 => 'Verify & Qualify',
-                            2 => 'Build Your Profile',
-                            3 => 'Legal & Policy Agreement',
-                            4 => 'Start Grooming & Earning!',
+                            1 => ['label' => 'Verify & Qualify', 'icon' => 'icon-sidebar-verify.svg'],
+                            2 => ['label' => 'Build Your Profile', 'icon' => 'icon-sidebar-profile.svg'],
+                            3 => ['label' => 'Legal & Policy Agreement', 'icon' => 'icon-sidebar-legal.svg'],
+                            4 => ['label' => 'Start Grooming & Earning!', 'icon' => 'icon-sidebar-earn.svg'],
                         ];
                     @endphp
-                    @foreach ($sidebarSteps as $stepNum => $stepLabel)
+                    @foreach ($sidebarSteps as $stepNum => $stepMeta)
                         @php
                             $isCurrent = $currentSidebarStep === $stepNum;
                             $isFilled = $currentSidebarStep > $stepNum;
+                            $isLocked = !$isCurrent && !$isFilled;
                         @endphp
                         <div @if ($isFilled) wire:click="goToSidebarStep({{ $stepNum }})" role="button" tabindex="0" @else
-                        role="listitem" aria-disabled="true" tabindex="-1" @endif
+                        role="listitem" aria-disabled="{{ $isLocked ? 'true' : 'false' }}" tabindex="-1" @endif
                             aria-current="{{ $isCurrent ? 'step' : 'false' }}"
-                            class="step-item {{ $isCurrent ? 'active' : '' }} {{ $isFilled ? 'step-item--filled' : 'step-item--upcoming' }}">
+                            class="step-item {{ $isCurrent ? 'active' : '' }} {{ $isFilled ? 'step-item--filled' : '' }} {{ $isLocked ? 'step-item--upcoming' : '' }}">
                             <div class="step-content">
                                 <div class="step-title">
+                                    <span class="step-title__icon" aria-hidden="true">
+                                        {!! file_get_contents(public_path('images/business-verification/' . $stepMeta['icon'])) !!}
+                                    </span>
+                                    <p>{{ $stepMeta['label'] }}</p>
                                     @if ($isFilled)
                                         <span class="step-title__tick" aria-hidden="true">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="11" viewBox="0 0 15 11"
-                                                fill="none">
-                                                <path opacity="0.5"
-                                                    d="M4.63054 8.88958L1.52383 5.85408C1.35643 5.69051 1.12938 5.59862 0.892639 5.59862C0.655896 5.59862 0.42885 5.69051 0.261448 5.85408C0.0940456 6.01764 0 6.23949 0 6.4708C0 6.58534 0.023089 6.69875 0.0679483 6.80457C0.112808 6.91039 0.178559 7.00654 0.261448 7.08752L4.00383 10.7441C4.353 11.0853 4.91704 11.0853 5.26621 10.7441L14.7386 1.4889C14.906 1.32534 15 1.10349 15 0.872179C15 0.640862 14.906 0.419021 14.7386 0.255455C14.5712 0.0918902 14.3441 0 14.1074 0C13.8706 0 13.6436 0.0918902 13.4762 0.255455L4.63054 8.88958Z"
-                                                    fill="#3B3731" />
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="9" viewBox="0 0 12 9" fill="none">
+                                                <path d="M0.75 4.75L4.25 8.25L11.25 0.75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#B6D080" />
                                             </svg>
                                         </span>
-                                    @else
-                                        <span>{{ $stepNum }}.</span>
                                     @endif
-                                    <p>{{ $stepLabel }}</p>
                                 </div>
                             </div>
                         </div>
@@ -4312,59 +5308,49 @@ new #[Layout('layouts.dashboard')] class extends Component {
             @elseif ($showBusinessBasicsForm)
                 <div class="business-basics-wrap" wire:key="business-verification-business-basics"
                     wire:init="initBusinessVerificationDocUploads">
-                    <h1 class="business-basics-title">Business Basics</h1>
+                    @include('livewire.auth.partials.business-verification-build-profile-header', [
+                        'step' => $this->currentBuildProfileStepNumber(),
+                        'total' => 6,
+                        'label' => 'Profile',
+                    ])
 
                     <form wire:submit="submitBusinessBasics" class="business-basics-form">
                         <div class="basics-card">
-                            <h2 class="basics-section-title">Business Details</h2>
+                            <h2 class="basics-section-title">Business details</h2>
                             <div class="basics-field">
-                                <label class="form-label" for="business-display-name">Business Name</label>
+                                <label class="form-label" for="business-display-name">Business name</label>
                                 <div class="input-field-wrap">
                                     <input id="business-display-name" type="text" wire:model.live="business_display_name"
                                         class="form-input"
                                         placeholder="Enter your business display name (what customers see)...">
-                                    <span class="input-valid-icon" aria-hidden="true"><svg
-                                            xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 19 19"
-                                            fill="none">
-                                            <path
-                                                d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                fill="#C9DDA0" />
-                                        </svg></span>
                                 </div>
                                 @error('business_display_name')
                                     <span class="error-text">{{ $message }}</span>
                                 @enderror
                             </div>
                             <div class="basics-field">
+                                <label class="form-label" for="business-owner-name">Owner name</label>
+                                <div class="input-field-wrap">
+                                    <input id="business-owner-name" type="text" wire:model.live="business_owner_name"
+                                        class="form-input" placeholder="Your full name">
+                                </div>
+                            </div>
+                            <div class="basics-field">
                                 <label class="form-label" for="business-tagline">Tagline</label>
                                 <div class="input-field-wrap">
                                     <input id="business-tagline" type="text" wire:model.live="business_tagline"
                                         class="form-input" placeholder="e.g., Luxury grooming with a gentle touch.">
-                                    <span class="input-valid-icon" aria-hidden="true"><svg
-                                            xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 19 19"
-                                            fill="none">
-                                            <path
-                                                d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                fill="#C9DDA0" />
-                                        </svg></span>
                                 </div>
                                 @error('business_tagline')
                                     <span class="error-text">{{ $message }}</span>
                                 @enderror
                             </div>
                             <div class="basics-field">
-                                <label class="form-label" for="business-bio">About You/Business</label>
+                                <label class="form-label" for="business-bio">About</label>
                                 <div class="input-field-wrap input-field-wrap--textarea">
                                     <textarea id="business-bio" wire:model.live="business_bio"
                                         class="form-input basics-textarea"
-                                        placeholder="Tell customers a bit about yourself (and your space), it would be good to provide information for them to learn a bit more about your experience and training."></textarea>
-                                    <span class="input-valid-icon" aria-hidden="true"><svg
-                                            xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 19 19"
-                                            fill="none">
-                                            <path
-                                                d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                fill="#C9DDA0" />
-                                        </svg></span>
+                                        placeholder="Tell customers a bit about yourself and your experience."></textarea>
                                 </div>
                                 @error('business_bio')
                                     <span class="error-text">{{ $message }}</span>
@@ -4372,93 +5358,62 @@ new #[Layout('layouts.dashboard')] class extends Component {
                             </div>
                         </div>
 
-                        <div class="basics-card">
-                            <h2 class="basics-section-title">Images</h2>
-                            <div class="basics-section-intro">
-                                <h3 class="basics-card-heading">Profile Photo</h3>
-                                <p class="basics-section-muted">Upload your profile photo or logo.</p>
-                            </div>
+                        <div class="basics-card basics-card--photos" data-figma-node="647:1759">
+                            <h2 class="basics-section-title">Photos</h2>
+                            <p class="basics-section-muted">Show off your work and your space.</p>
                             @php
-                                $__avatarSavedFileEntries = ($business_avatar_path ?? '') !== '' ? [$this->savedDocUploadEntry((string) $business_avatar_path, 'groomer-spacer.business-basics-file')] : [];
-                                $__avatarSavedKey = md5(implode("\0", array_column($__avatarSavedFileEntries, 'path')));
+                                $__photoTiles = $this->profilePhotoTiles();
+                                $__photoCount = count($__photoTiles);
+                                $__canAddPhoto = $__photoCount < 3;
                             @endphp
-                            <input type="hidden" id="profile-photo-saved-urls-json"
-                                value="{{ htmlspecialchars(json_encode($__avatarSavedFileEntries), ENT_QUOTES, 'UTF-8') }}"
-                                wire:key="profile-photo-saved-urls-json-{{ $__avatarSavedKey }}">
-                            <script>
-                                window.__avatarSavedFileEntries = @json($__avatarSavedFileEntries);
-                            </script>
-                            <x-common.doc-upload upload-id="profile-photo" wire-model="business_avatar_upload"
-                                :multiple="false" accept=".jpg,.jpeg,.png,.pdf"
-                                hint="JPEG, PNG, and PDF formats, up to 50 MB." header-label="Upload"
-                                browse-label="Browse File" empty-title="Choose a file or drag & drop it here."
-                                :saved-entries="$__avatarSavedFileEntries" :saved-entries-key="$__avatarSavedKey"
-                                saved-json-id="profile-photo-saved-urls-json" saved-window-key="__avatarSavedFileEntries"
-                                remove-stored-fn="removeBusinessAvatarStoredFile"
-                                pending-clear-call="removeBusinessAvatar" />
-                            @error('business_avatar_upload')
+                            @if ($__photoCount === 0)
+                                <label class="bp-photos-empty" for="bp-photos-empty-input">
+                                    <input id="bp-photos-empty-input" type="file" class="bp-photos-input"
+                                        wire:model="business_gallery_pending" multiple
+                                        accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,image/*,application/pdf">
+                                    <span class="bp-photos-empty__title">+ Add photos</span>
+                                    <span class="bp-photos-empty__hint">JPEG, PNG, and PDF formats, up to 50 MB.</span>
+                                    <span class="bp-photos-empty__browse" role="presentation">Browse File</span>
+                                </label>
+                            @else
+                                <div class="bp-photos-grid" role="list">
+                                    @foreach ($__photoTiles as $tile)
+                                        <div class="bp-photos-tile" role="listitem" wire:key="{{ $tile['key'] }}">
+                                            @if (($tile['url'] ?? '') !== '')
+                                                <img class="bp-photos-tile__img" src="{{ $tile['url'] }}" alt="" loading="lazy">
+                                            @else
+                                                <span class="bp-photos-tile__fallback" aria-hidden="true">PDF</span>
+                                            @endif
+                                            @if (($tile['kind'] ?? '') === 'stored')
+                                                <button type="button" class="bp-photos-tile__delete"
+                                                    wire:click="removeBusinessProfilePhotoPath(@js($tile['path']))"
+                                                    aria-label="Remove photo">
+                                                    <img src="{{ asset('images/business-verification/icon-photo-delete.svg') }}" alt="" width="34" height="34">
+                                                </button>
+                                            @else
+                                                <button type="button" class="bp-photos-tile__delete"
+                                                    wire:click="removeBusinessGalleryPending({{ (int) $tile['index'] }})"
+                                                    aria-label="Remove photo">
+                                                    <img src="{{ asset('images/business-verification/icon-photo-delete.svg') }}" alt="" width="34" height="34">
+                                                </button>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                    @if ($__canAddPhoto)
+                                        <label class="bp-photos-add" for="bp-photos-add-input">
+                                            <input id="bp-photos-add-input" type="file" class="bp-photos-input"
+                                                wire:model="business_gallery_pick"
+                                                accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,image/*,application/pdf">
+                                            <img class="bp-photos-add__art" src="{{ asset('images/business-verification/icon-photo-add.svg') }}" alt="" width="120" height="120">
+                                            <span class="bp-photos-sr">Add photo</span>
+                                        </label>
+                                    @endif
+                                </div>
+                            @endif
+                            @error('business_gallery_pending')
                                 <span class="error-text">{{ $message }}</span>
                             @enderror
-
-                            <div class="basics-section-intro basics-section-intro--gallery">
-                                <h3 class="basics-card-heading">Photo Gallery</h3>
-                                <p class="basics-section-muted">Add more photos of your setup or services.</p>
-                            </div>
-                            <div class="gallery-slots">
-                                @php
-                                    $gallery_items = [];
-                                    foreach ($business_gallery_paths as $pi => $p) {
-                                        $gallery_items[] = ['kind' => 'path', 'path' => $p, 'pathIndex' => $pi];
-                                    }
-                                    foreach ($business_gallery_pending as $i => $f) {
-                                        $gallery_items[] = ['kind' => 'pending', 'idx' => $i, 'file' => $f];
-                                    }
-                                    $gallery_used = count($gallery_items);
-                                    $gallery_total_slots = $this->galleryVisibleSlotCount();
-                                    $gallery_slots_key = md5(implode("\0", $business_gallery_paths) . '|' . count($business_gallery_pending) . '|' . $gallery_total_slots);
-                                @endphp
-                                @foreach (range(0, $gallery_total_slots - 1) as $slot)
-                                    @php $item = $gallery_items[$slot] ?? null; @endphp
-                                    <div class="gallery-slot" wire:key="gallery-slot-{{ $slot }}-{{ $gallery_slots_key }}">
-                                        @if ($item && $item['kind'] === 'path')
-                                            <img class="gallery-slot-img" src="{{ $this->publicDiskUrl($item['path']) }}" alt="">
-                                            <button type="button" class="gallery-slot-remove"
-                                                wire:click="removeBusinessGalleryPath({{ (int) $item['pathIndex'] }})"
-                                                aria-label="Remove photo">
-                                                <img src="{{ asset('images/business-verification/icon-gallery-remove.svg') }}" alt=""
-                                                    width="18" height="18">
-                                            </button>
-                                        @elseif ($item && $item['kind'] === 'pending' && $item['file'] instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile)
-                                            <img class="gallery-slot-img" src="{{ $item['file']->temporaryUrl() }}" alt="">
-                                            <button type="button" class="gallery-slot-remove"
-                                                wire:click="removeBusinessGalleryPending({{ (int) $item['idx'] }})"
-                                                aria-label="Remove photo">
-                                                <img src="{{ asset('images/business-verification/icon-gallery-remove.svg') }}" alt=""
-                                                    width="18" height="18">
-                                            </button>
-                                        @elseif ($slot === $gallery_used)
-                                            <label class="gallery-slot-empty">
-                                                <input type="file" id="business-gallery-pick-input" class="hidden-input"
-                                                    accept=".jpg,.jpeg,.png,.gif,.webp" multiple>
-                                                <span class="gallery-slot-add">
-                                                    <img src="{{ asset('images/business-verification/icon-add-photo.svg') }}" alt=""
-                                                        width="20" height="19">
-                                                    <span class="gallery-slot-add__label">Add Photo</span>
-                                                </span>
-                                            </label>
-                                        @else
-                                            <div class="gallery-slot-empty gallery-slot-placeholder" aria-hidden="true">
-                                                <span class="gallery-slot-add">
-                                                    <img src="{{ asset('images/business-verification/icon-add-photo.svg') }}" alt=""
-                                                        width="20" height="19">
-                                                    <span class="gallery-slot-add__label">Add Photo</span>
-                                                </span>
-                                            </div>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
-                            @error('business_gallery_pending')
+                            @error('business_gallery_pick')
                                 <span class="error-text">{{ $message }}</span>
                             @enderror
                             @if ($errors->has('business_gallery_pending.*'))
@@ -4466,16 +5421,176 @@ new #[Layout('layouts.dashboard')] class extends Component {
                             @endif
                         </div>
 
-                        @include($this->vqView('pet-preferences'))
+                        <div class="basics-card basics-card--credentials">
+                            <h2 class="basics-section-title basics-section-title--cred">
+                                Experience &amp; credentials <span class="basics-optional">(Optional)</span>
+                            </h2>
+                            <p class="basics-section-muted basics-section-muted--cred">Powers your trust badges — what customers see front and centre.</p>
+                            <div class="basics-field basics-field--narrow">
+                                <label class="form-label" for="business-years-experience">Years of experience</label>
+                                <div class="basics-years-wrap"
+                                    x-data="{
+                                        bump(delta) {
+                                                const el = this.$refs.years;
+                                                if (!el) return;
+                                                let n = parseInt(el.value, 10);
+                                                if (Number.isNaN(n)) n = 0;
+                                                n = Math.max(0, Math.min(80, n + delta));
+                                                el.value = String(n);
+                                                this.$wire.set('business_years_experience', String(n), false);
+                                            },
+                                            start(delta) {
+                                                this.bump(delta);
+                                                this.stop();
+                                                this._timer = window.setInterval(() => this.bump(delta), 70);
+                                            },
+                                            stop() {
+                                                if (this._timer) {
+                                                    window.clearInterval(this._timer);
+                                                    this._timer = null;
+                                                }
+                                            }
+                                    }"
+                                    @mouseup.window="stop()"
+                                    @mouseleave="stop()"
+                                    @touchend.window="stop()">
+                                    <input id="business-years-experience" x-ref="years" type="text" inputmode="numeric"
+                                        pattern="[0-9]*" maxlength="2" autocomplete="off"
+                                        wire:model="business_years_experience" class="form-input basics-years-input" placeholder="5"
+                                        @input="
+                                            let v = $event.target.value.replace(/\\D+/g, '');
+                                            if (v !== '') {
+                                                let n = Math.max(0, Math.min(80, parseInt(v, 10) || 0));
+                                                v = String(n);
+                                            }
+                                            $event.target.value = v;
+                                            $wire.set('business_years_experience', v, false);
+                                        "
+                                        @keydown.arrow-up.prevent="bump(1)"
+                                        @keydown.arrow-down.prevent="bump(-1)">
+                                    <div class="basics-years-steppers">
+                                        <span class="basics-years-steppers__icon" aria-hidden="true">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="28" viewBox="0 0 15 28" fill="none">
+                                                <path d="M13.5105 19.9502L6.95017 26.5105L0.499971 20.0603" stroke="#3B3731" stroke-linecap="round" stroke-linejoin="round" />
+                                                <path d="M13.5105 7.06055L6.95017 0.50022L0.499971 6.95042" stroke="#3B3731" stroke-linecap="round" stroke-linejoin="round" />
+                                            </svg>
+                                        </span>
+                                        <button type="button" class="basics-years-stepper basics-years-stepper--up"
+                                            @mousedown.prevent="start(1)" @touchstart.prevent="start(1)"
+                                            aria-label="Increase years"></button>
+                                        <button type="button" class="basics-years-stepper basics-years-stepper--down"
+                                            @mousedown.prevent="start(-1)" @touchstart.prevent="start(-1)"
+                                            aria-label="Decrease years"></button>
+                                    </div>
+                                </div>
+                            </div>
+                            @php
+                                $__credSavedFileEntries = [];
+                                $__credSavedKey = 'empty';
+                            @endphp
+                            <div class="basics-cred-upload">
+                                <x-common.doc-upload upload-id="profile-credentials" wire-model="business_credential_upload"
+                                    :multiple="true" accept=".jpg,.jpeg,.png,.pdf"
+                                    hint="JPEG, PNG, and PDF formats, up to 50 MB." header-label=""
+                                    browse-label="Browse File" empty-title="Upload a certificate"
+                                    :saved-entries="$__credSavedFileEntries" :saved-entries-key="$__credSavedKey"
+                                    remove-stored-fn="removeBusinessCredentialPath"
+                                    :keep-empty="true"
+                                    external-list="profile-credentials-pending" />
+                            </div>
+                            <div class="basics-cred-rows">
+                                @foreach ($business_credential_paths as $ci => $cPath)
+                                    @php
+                                        $credName = basename((string) $cPath);
+                                        $credSize = '';
+                                        try {
+                                            if (\Illuminate\Support\Facades\Storage::disk('public')->exists($cPath)) {
+                                                $bytes = (int) \Illuminate\Support\Facades\Storage::disk('public')->size($cPath);
+                                                $credSize = $bytes >= 1048576 ? number_format($bytes / 1048576, 1) . ' MB' : max(1, (int) round($bytes / 1024)) . ' KB';
+                                            }
+                                        } catch (\Throwable $e) {
+                                            $credSize = '';
+                                        }
+                                    @endphp
+                                    <div class="basics-cred-row" wire:key="cred-row-{{ $ci }}-{{ md5((string) $cPath) }}">
+                                        <div class="basics-cred-file">
+                                            <div class="basics-cred-file__icon" aria-hidden="true">
+                                                <img src="{{ asset('images/business-verification/icon-credential-pdf.svg') }}" alt="" width="20" height="24">
+                                            </div>
+                                            <div class="basics-cred-file__meta">
+                                                <p class="basics-cred-file__name">{{ $credName }}</p>
+                                                <p class="basics-cred-file__sub">{{ $credSize !== '' ? $credSize . ' · uploaded just now' : 'Uploaded just now' }}</p>
+                                            </div>
+                                            <button type="button" class="basics-cred-file__remove"
+                                                wire:click="removeBusinessCredentialPath({{ json_encode($cPath) }})"
+                                                aria-label="Remove certificate">
+                                                <img src="{{ asset('images/business-verification/icon-credential-remove.svg') }}" alt="" width="10" height="10">
+                                            </button>
+                                        </div>
+                                        <div class="basics-cred-label">
+                                            <label class="form-label" for="cred-label-{{ $ci }}">What is this certificate?</label>
+                                            <input id="cred-label-{{ $ci }}" type="text" class="form-input"
+                                                value="{{ $business_credential_labels[$cPath] ?? '' }}"
+                                                wire:change="setBusinessCredentialLabel({{ json_encode($cPath) }}, $event.target.value)"
+                                                placeholder="e.g. Animal handling certificate">
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="basics-card">
+                            <h2 class="basics-section-title">Social links</h2>
+                            <div class="basics-field basics-social-field">
+                                <label class="form-label" for="social-facebook">Facebook</label>
+                                <div class="basics-social-row">
+                                    <span class="basics-social-icon" aria-hidden="true">
+                                        <img src="{{ asset('images/business-verification/icon-social-facebook.svg') }}" alt="" width="48" height="48">
+                                    </span>
+                                    <input id="social-facebook" type="url" wire:model.live="social_facebook"
+                                        class="form-input" placeholder="https://www.facebook.com/...">
+                                </div>
+                            </div>
+                            <div class="basics-field basics-social-field">
+                                <label class="form-label" for="social-instagram">Instagram</label>
+                                <div class="basics-social-row">
+                                    <span class="basics-social-icon" aria-hidden="true">
+                                        <img src="{{ asset('images/business-verification/icon-social-instagram.svg') }}" alt="" width="48" height="48">
+                                    </span>
+                                    <input id="social-instagram" type="url" wire:model.live="social_instagram"
+                                        class="form-input" placeholder="https://www.instagram.com/...">
+                                </div>
+                            </div>
+                            <div class="basics-field basics-social-field">
+                                <label class="form-label" for="social-x">X</label>
+                                <div class="basics-social-row">
+                                    <span class="basics-social-icon" aria-hidden="true">
+                                        <img src="{{ asset('images/business-verification/icon-social-x.svg') }}" alt="" width="48" height="48">
+                                    </span>
+                                    <input id="social-x" type="url" wire:model.live="social_x" class="form-input"
+                                        placeholder="https://www.x.com/...">
+                                </div>
+                            </div>
+                            <div class="basics-field basics-social-field">
+                                <label class="form-label" for="social-tiktok">Tiktok</label>
+                                <div class="basics-social-row">
+                                    <span class="basics-social-icon" aria-hidden="true">
+                                        <img src="{{ asset('images/business-verification/icon-social-tiktok.svg') }}" alt="" width="48" height="48">
+                                    </span>
+                                    <input id="social-tiktok" type="url" wire:model.live="social_tiktok"
+                                        class="form-input" placeholder="https://www.tiktok.com/...">
+                                </div>
+                            </div>
+                        </div>
 
                         <div class="form-buttons basics-actions">
-                            <x-common.button type="button" label="Back" width="105px" bg-color="#FFFFFF"
-                                text-color="#9D9B98" border="1px solid rgba(59, 55, 49, 0.10)" :shadow="false"
+                            <x-common.button type="button" label="← Back" width="105px" bg-color="#FFFFFF"
+                                text-color="#3B3731" border="1px solid rgba(59, 55, 49, 0.10)" :shadow="false"
                                 wire:click="goBack" />
-                            <x-common.button type="submit" label="Continue" width="105px"
+                            <x-common.button type="submit" label="Continue →" width="125px"
                                 bg-color="{{ $this->isBusinessBasicsContinueEnabled() ? '#FFC97A' : '#e5e7eb' }}"
                                 text-color="{{ $this->isBusinessBasicsContinueEnabled() ? '#FFFFFF' : '#9ca3af' }}"
-                                loading-target="submitBusinessBasics,business_avatar_upload,business_gallery_pending"
+                                loading-target="submitBusinessBasics,business_gallery_pending,business_credential_upload"
                                 :disabled="!$this->isBusinessBasicsContinueEnabled()" />
                         </div>
                     </form>
@@ -4553,12 +5668,11 @@ new #[Layout('layouts.dashboard')] class extends Component {
                                     </defs>
                                 </svg>
                             </div>
-                            <h2 style="margin-bottom: 0.8rem;">Background Checks</h2>
+                            <h2 class="vq-background-checks__title">Background Checks</h2>
                             <div class="verification-subtitle">
                                 <p>Please complete your background checks</p>
                                 <span>Complete verification to start receiving payouts.</span>
                             </div>
-
                         </div>
 
                         <div class="verification-card-actions">
@@ -4568,426 +5682,253 @@ new #[Layout('layouts.dashboard')] class extends Component {
                     </div>
                 </div>
             @elseif ($showAccountPayoutsForm)
-                <div class="verification-card" wire:key="business-verification-account-payouts">
-                    <div class="step-heading">
-                        <h2>Verify Your Account for Payouts</h2>
-                    </div>
-
-                    <div class="verification-form"
+                @php
+                    $initialLocations = array_values($location_types ?? []);
+                    $hasOwn = count(array_intersect($initialLocations, ['home_studio', 'commercial_salon'])) > 0;
+                    $hasMobile = count(array_intersect($initialLocations, ['house_visit', 'mobile_van', 'space_visits'])) > 0;
+                    $initialWorkMode = match (true) {
+                        $hasOwn && $hasMobile => 'both',
+                        $hasOwn => 'own_space',
+                        $hasMobile => 'mobile',
+                        default => '',
+                    };
+                    $accountPayoutsResumeStep = $this->accountPayoutsResumeStep();
+                @endphp
+                <div class="verification-card vq-wizard-card" wire:key="business-verification-account-payouts-{{ $accountPayoutsResumeStep }}">
+                    <div class="verification-form vq-wizard"
+                        :class="{ 'vq-wizard--forward': direction === 'forward', 'vq-wizard--back': direction === 'back' }"
                         x-data="{
+                            step: @js($accountPayoutsResumeStep),
+                            direction: 'forward',
                             fursgoUsage: @js($fursgo_usage),
                             accountType: @js($account_type),
-                            locationTypes: @js(array_values($location_types ?? [])),
+                            workMode: @js($initialWorkMode),
+                            locationMap: {
+                                mobile: ['house_visit', 'mobile_van', 'space_visits'],
+                                own_space: ['home_studio', 'commercial_salon'],
+                                both: ['house_visit', 'mobile_van', 'space_visits', 'home_studio', 'commercial_salon'],
+                            },
+                            get maxStep() {
+                                return this.fursgoUsage === 'space' ? 2 : 3;
+                            },
                             get canContinue() {
-                                return true;
+                                if (this.step === 1) return this.fursgoUsage === 'groomer' || this.fursgoUsage === 'space';
+                                if (this.step === 2) return this.accountType === 'freelance' || this.accountType === 'registered_business';
+                                if (this.step === 3) return ['mobile', 'own_space', 'both'].includes(this.workMode);
+                                return false;
                             },
-                            isLocationChecked(value) {
-                                return Array.isArray(this.locationTypes) && this.locationTypes.includes(value);
-                            },
-                            toggleLocation(value, checked) {
-                                if (!Array.isArray(this.locationTypes)) {
-                                    this.locationTypes = [];
-                                }
-                                if (checked) {
-                                    if (!this.locationTypes.includes(value)) {
-                                        this.locationTypes.push(value);
-                                    }
+                            goBack() {
+                                if (this.step > 1) {
+                                    this.direction = 'back';
+                                    this.step -= 1;
                                     return;
                                 }
-                                this.locationTypes = this.locationTypes.filter((item) => item !== value);
+                                $wire.goBack();
+                            },
+                            goNext() {
+                                if (!this.canContinue) return;
+                                if (this.step < this.maxStep) {
+                                    this.direction = 'forward';
+                                    this.step += 1;
+                                    return;
+                                }
+                                const locations = this.fursgoUsage === 'space' ? ['space_visits'] :
+                                    (this.locationMap[this.workMode] || []);
+                                $wire.set('fursgo_usage', this.fursgoUsage, false);
+                                $wire.set('account_type', this.accountType, false);
+                                $wire.set('location_types', locations, false);
+                                $wire.submitAccountPayouts();
                             },
                         }">
-                        <div>
-                            <div class="form-section">
-                                <div class="section-title">
-                                    <h3>Choose how you use FursGo</h3>
-                                    <p>This helps us set up the right tools and dashboard for your business.</p>
-                                </div>
-                                <div class="radio-group">
-                                    <label class="radio-item" :class="{ 'checked': fursgoUsage === 'groomer' }">
-                                        <input type="radio" wire:model="fursgo_usage" value="groomer" id="groomer"
-                                            name="fursgo_usage" @change="fursgoUsage = 'groomer'">
-                                        <div class="radio-content">
-                                            <p class="radio-title">Pet Groomer</p>
-                                            <p class="radio-description">I provide grooming services for pets and
-                                                accept
-                                                bookings from pet owners.</p>
-                                        </div>
-                                        <span class="radio-custom"></span>
-                                    </label>
-                                    <label class="radio-item" :class="{ 'checked': fursgoUsage === 'space' }">
-                                        <input type="radio" wire:model="fursgo_usage" value="space" id="space"
-                                            name="fursgo_usage" @change="fursgoUsage = 'space'">
-                                        <div class="radio-content">
-                                            <p class="radio-title">Space Host</p>
-                                            <p class="radio-description">I rent out a grooming space for
-                                                professional
-                                                groomers to use.</p>
-                                        </div>
-                                        <span class="radio-custom"></span>
-                                    </label>
-                                </div>
-                                @error('fursgo_usage')
-                                    <span class="error-text">{{ $message }}</span>
-                                @enderror
-                            </div>
-
-                            <!-- Select Account Type -->
-                            <div class="form-section">
-                                <h3 class="section-title">Select Account Type</h3>
-                                <div class="radio-group">
-                                    <label class="radio-item" :class="{ 'checked': accountType === 'registered_business' }">
-                                        <input type="radio" wire:model="account_type" value="registered_business"
-                                            id="registered_business" name="account_type"
-                                            @change="accountType = 'registered_business'">
-                                        <div class="radio-content">
-                                            <p class="radio-title">Registered Business</p>
-                                            <p class="radio-description">I operate as a registered business.</p>
-                                        </div>
-                                        <span class="radio-custom"></span>
-                                    </label>
-                                    <label class="radio-item" :class="{ 'checked': accountType === 'freelance' }">
-                                        <input type="radio" wire:model="account_type" value="freelance" id="freelance"
-                                            name="account_type" @change="accountType = 'freelance'">
-                                        <div class="radio-content">
-                                            <p class="radio-title">Freelance</p>
-                                            <p class="radio-description">I operate independently.</p>
-                                        </div>
-                                        <span class="radio-custom"></span>
-                                    </label>
-                                </div>
-                                @error('account_type')
-                                    <span class="error-text">{{ $message }}</span>
-                                @enderror
-                            </div>
-
-                            <!-- Select Location Type -->
-                            <div class="form-section">
-                                <h3 class="section-title">Select location type</h3>
-                                <div class="checkbox-group">
-                                    <label class="checkbox-item" :class="{ 'checked': isLocationChecked('space_visits') }">
-                                        <input type="checkbox" wire:model="location_types" value="space_visits"
-                                            id="space_visits" name="location_types"
-                                            @change="toggleLocation('space_visits', $event.target.checked)">
-                                        <div class="checkbox-content">
-                                            <p class="checkbox-title">Space Visits</p>
-                                        </div>
-                                        <span class="checkbox-custom"></span>
-                                    </label>
-                                    <label class="checkbox-item"
-                                        :class="{ 'checked': isLocationChecked('commercial_salon') }">
-                                        <input type="checkbox" wire:model="location_types" value="commercial_salon"
-                                            id="commercial_salon" name="location_types"
-                                            @change="toggleLocation('commercial_salon', $event.target.checked)">
-                                        <div class="checkbox-content">
-                                            <p class="checkbox-title">Commercial Salon</p>
-                                        </div>
-                                        <span class="checkbox-custom"></span>
-                                    </label>
-                                    <label class="checkbox-item" :class="{ 'checked': isLocationChecked('home_studio') }">
-                                        <input type="checkbox" wire:model="location_types" value="home_studio"
-                                            id="home_studio" name="location_types"
-                                            @change="toggleLocation('home_studio', $event.target.checked)">
-                                        <div class="checkbox-content">
-                                            <p class="checkbox-title">Home Studio</p>
-                                        </div>
-                                        <span class="checkbox-custom"></span>
-                                    </label>
-                                    <label class="checkbox-item" :class="{ 'checked': isLocationChecked('house_visit') }">
-                                        <input type="checkbox" wire:model="location_types" value="house_visit"
-                                            id="house_visit" name="location_types"
-                                            @change="toggleLocation('house_visit', $event.target.checked)">
-                                        <div class="checkbox-content">
-                                            <p class="checkbox-title">House visit</p>
-                                        </div>
-                                        <span class="checkbox-custom"></span>
-                                    </label>
-                                    <label class="checkbox-item" :class="{ 'checked': isLocationChecked('mobile_van') }">
-                                        <input type="checkbox" wire:model="location_types" value="mobile_van"
-                                            id="mobile_van" name="location_types"
-                                            @change="toggleLocation('mobile_van', $event.target.checked)">
-                                        <div class="checkbox-content">
-                                            <p class="checkbox-title">Mobile Van</p>
-                                        </div>
-                                        <span class="checkbox-custom"></span>
-                                    </label>
-                                </div>
-                                @error('location_types')
-                                    <span class="error-text">{{ $message }}</span>
-                                @enderror
-                            </div>
+                        <div class="vq-wizard__progress" aria-hidden="true">
+                            <span class="vq-wizard__dot"
+                                :class="{ 'is-done': step > 1, 'is-current': step === 1 }"></span>
+                            <span class="vq-wizard__dot"
+                                :class="{ 'is-done': step > 2, 'is-current': step === 2 }"></span>
+                            <span class="vq-wizard__dot"
+                                :class="{ 'is-done': maxStep === 2 ? false : step > 3, 'is-current': maxStep === 3 && step === 3 }"></span>
+                            <span class="vq-wizard__dot"></span>
                         </div>
 
-                        <div class="form-buttons verification-form-actions">
-                            <x-common.button type="button" label="Back" width="105px" bg-color="#FFFFFF"
-                                text-color="#9D9B98" border="1px solid rgba(59, 55, 49, 0.10)" :shadow="false"
-                                wire:click="goBack" />
-                            <x-common.button type="button" label="Continue" width="105px"
+                        <div class="vq-wizard__stage">
+                            <template x-if="step === 1">
+                                <div class="vq-wizard__step"
+                                    x-transition:enter="vq-wiz-enter"
+                                    x-transition:enter-start="vq-wiz-enter-from"
+                                    x-transition:enter-end="vq-wiz-enter-to"
+                                    x-transition:leave="vq-wiz-leave"
+                                    x-transition:leave-start="vq-wiz-leave-from"
+                                    x-transition:leave-end="vq-wiz-leave-to">
+                                    <p class="vq-wizard__eyebrow">Step 1 of 4 · Role</p>
+                                    <h2 class="vq-wizard__title">Choose how you use FursGo</h2>
+                                    <p class="vq-wizard__subtitle">This sets up the right tools, dashboard and profile for
+                                        your business.</p>
+                                    <div class="vq-choice-grid">
+                                        <label class="vq-choice-card"
+                                            :class="{ 'is-selected': fursgoUsage === 'groomer' }">
+                                            <input type="radio" class="vq-choice-card__input" name="fursgo_usage"
+                                                value="groomer" x-model="fursgoUsage">
+                                            <span class="vq-choice-card__icon vq-choice-card__icon--warm"
+                                                aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-role-groomer.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__check" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-role-check.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__title">Pet Groomer</span>
+                                            <span class="vq-choice-card__desc">I provide grooming services for pets and
+                                                accept bookings from pet owners.</span>
+                                        </label>
+                                        <label class="vq-choice-card"
+                                            :class="{ 'is-selected': fursgoUsage === 'space' }">
+                                            <input type="radio" class="vq-choice-card__input" name="fursgo_usage"
+                                                value="space" x-model="fursgoUsage">
+                                            <span class="vq-choice-card__icon" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-role-space.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__check" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-role-check.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__title">Space Host</span>
+                                            <span class="vq-choice-card__desc">I rent out a grooming space for professional
+                                                groomers to use.</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template x-if="step === 2">
+                                <div class="vq-wizard__step"
+                                    x-transition:enter="vq-wiz-enter"
+                                    x-transition:enter-start="vq-wiz-enter-from"
+                                    x-transition:enter-end="vq-wiz-enter-to"
+                                    x-transition:leave="vq-wiz-leave"
+                                    x-transition:leave-start="vq-wiz-leave-from"
+                                    x-transition:leave-end="vq-wiz-leave-to">
+                                    <p class="vq-wizard__eyebrow">Step 2 of 4 · Business type</p>
+                                    <h2 class="vq-wizard__title">How do you operate?</h2>
+                                    <p class="vq-wizard__subtitle">This decides what we need to verify you — and unlocks a
+                                        few business-only tools.</p>
+                                    <div class="vq-choice-grid">
+                                        <label class="vq-choice-card"
+                                            :class="{ 'is-selected': accountType === 'freelance' }">
+                                            <input type="radio" class="vq-choice-card__input" name="account_type"
+                                                value="freelance" x-model="accountType">
+                                            <span class="vq-choice-card__icon vq-choice-card__icon--warm"
+                                                aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-type-freelance.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__check" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-role-check.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__title">Freelance/Sole trader</span>
+                                            <span class="vq-choice-card__desc">I work independently. We'll verify your ID
+                                                and (optionally) insurance.</span>
+                                        </label>
+                                        <label class="vq-choice-card"
+                                            :class="{ 'is-selected': accountType === 'registered_business' }">
+                                            <input type="radio" class="vq-choice-card__input" name="account_type"
+                                                value="registered_business" x-model="accountType">
+                                            <span class="vq-choice-card__icon" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-type-registered.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__check" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-role-check.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__title">Registered Business</span>
+                                            <span class="vq-choice-card__desc">I operate as a registered business. You'll
+                                                be able to add your company registration number.</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template x-if="step === 3 && fursgoUsage === 'groomer'">
+                                <div class="vq-wizard__step"
+                                    x-transition:enter="vq-wiz-enter"
+                                    x-transition:enter-start="vq-wiz-enter-from"
+                                    x-transition:enter-end="vq-wiz-enter-to"
+                                    x-transition:leave="vq-wiz-leave"
+                                    x-transition:leave-start="vq-wiz-leave-from"
+                                    x-transition:leave-end="vq-wiz-leave-to">
+                                    <p class="vq-wizard__eyebrow">Step 3 of 4 · Where you work</p>
+                                    <h2 class="vq-wizard__title">How do you groom?</h2>
+                                    <p class="vq-wizard__subtitle">Tell customers where the grooming happens, so they only
+                                        book what you actually offer.</p>
+                                    <div class="vq-choice-stack">
+                                        <label class="vq-choice-card vq-choice-card--row"
+                                            :class="{ 'is-selected': workMode === 'mobile' }">
+                                            <input type="radio" class="vq-choice-card__input" name="work_mode"
+                                                value="mobile" x-model="workMode">
+                                            <span class="vq-choice-card__icon vq-choice-card__icon--warm"
+                                                aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-work-mobile.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__body">
+                                                <span class="vq-choice-card__title">Visiting/Mobile groomer</span>
+                                                <span class="vq-choice-card__desc">I don't have my own grooming space. I
+                                                    travel to the customer, or work from a space I rent on FursGo.</span>
+                                            </span>
+                                            <span class="vq-choice-card__check" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-role-check.svg')) !!}
+                                            </span>
+                                        </label>
+                                        <label class="vq-choice-card vq-choice-card--row"
+                                            :class="{ 'is-selected': workMode === 'own_space' }">
+                                            <input type="radio" class="vq-choice-card__input" name="work_mode"
+                                                value="own_space" x-model="workMode">
+                                            <span class="vq-choice-card__icon" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-work-space.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__body">
+                                                <span class="vq-choice-card__title">I have my own space</span>
+                                                <span class="vq-choice-card__desc">Customers come to me — my home studio or
+                                                    commercial salon.</span>
+                                            </span>
+                                            <span class="vq-choice-card__check" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-role-check.svg')) !!}
+                                            </span>
+                                        </label>
+                                        <label class="vq-choice-card vq-choice-card--row"
+                                            :class="{ 'is-selected': workMode === 'both' }">
+                                            <input type="radio" class="vq-choice-card__input" name="work_mode"
+                                                value="both" x-model="workMode">
+                                            <span class="vq-choice-card__icon" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-work-both.svg')) !!}
+                                            </span>
+                                            <span class="vq-choice-card__body">
+                                                <span class="vq-choice-card__title">Both</span>
+                                                <span class="vq-choice-card__desc">I have a space and I also do house
+                                                    visits/travel to customers.</span>
+                                            </span>
+                                            <span class="vq-choice-card__check" aria-hidden="true">
+                                                {!! file_get_contents(public_path('images/business-verification/icon-role-check.svg')) !!}
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="form-buttons verification-form-actions vq-wizard__actions">
+                            <x-common.button type="button" label="Back" arrow="left" width="auto" bg-color="#FFFFFF"
+                                text-color="#3B3731" border="1px solid rgba(59, 55, 49, 0.10)" :shadow="false"
+                                style="min-width: 95px;" @click="goBack()" />
+                            <x-common.button type="button" label="Continue" arrow="right" width="auto"
                                 loading-target="submitAccountPayouts" x-bind:disabled="!canContinue"
                                 x-bind:class="{ 'common-btn--disabled': !canContinue }"
                                 x-bind:style="{
+                                    minWidth: '125px',
                                     backgroundColor: canContinue ? '#FFC97A' : '#e5e7eb',
                                     color: canContinue ? '#FFFFFF' : '#9ca3af',
                                     boxShadow: canContinue ? '0 5px 8px 0 rgba(0, 0, 0, 0.10)' : 'none',
                                 }"
-                                @click="
-                                                                                                                                                                                                                $wire.set('fursgo_usage', fursgoUsage, false);
-                                                                                                                                                                                                                $wire.set('account_type', accountType, false);
-                                                                                                                                                                                                                $wire.set('location_types', locationTypes, false);
-                                                                                                                                                                                                                $wire.submitAccountPayouts();
-                                                                                                                                                                                                            " />
+                                @click="goNext()" />
                         </div>
                     </div>
                 </div>
             @elseif ($showRegisteredBusiness)
-                <div class="verification-card" wire:key="business-verification-registered">
-                    <div class="step-heading">
-                        <h2>Registered Business</h2>
-                    </div>
-
-                    @if ($verification_review_mode)
-                        <div class="verification-review-banner" role="status">
-                            Please review your submission. Fields that still need attention are highlighted below.
-                        </div>
-                    @endif
-
-                    <form wire:submit="submitPersonalInfo" novalidate wire:init="initBusinessVerificationDocUploads">
-                        <div class="form-grid">
-                            <!-- Full Name -->
-                            <div class="form-group full-width">
-                                <div>
-                                    <label class="form-label">Full Name <span>(must match ID)</span>
-                                    </label>
-                                    <div class="input-container">
-                                        <div class="input-field-wrap">
-                                            <input type="text" wire:model.live="full_name" class="form-input"
-                                                placeholder=" " required>
-                                            <span class="input-valid-icon" aria-hidden="true"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" width="19" height="19"
-                                                    viewBox="0 0 19 19" fill="none">
-                                                    <path
-                                                        d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                        fill="#C9DDA0" />
-                                                </svg></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                @error('full_name')
-                                    <span class="error-text">{{ $message }}</span>
-                                @enderror
-                            </div>
-
-                            <!-- business_details col data in json -->
-                            <div class="form-group full-width">
-                                <h3>Business Details</h3>
-                                <div>
-                                    <label class="form-label">Business Name</label>
-                                    <div class="input-container">
-                                        <div class="input-field-wrap">
-                                            <input type="text" wire:model.live="business_name" class="form-input"
-                                                placeholder=" " required>
-                                            <span class="input-valid-icon" aria-hidden="true"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" width="19" height="19"
-                                                    viewBox="0 0 19 19" fill="none">
-                                                    <path
-                                                        d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                        fill="#C9DDA0" />
-                                                </svg></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="form-label">Business Registration Number</label>
-                                    <div class="input-container">
-                                        <div class="input-field-wrap">
-                                            <input type="text" wire:model.live="business_registration_number"
-                                                class="form-input" placeholder=" " required>
-                                            <span class="input-valid-icon" aria-hidden="true"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" width="19" height="19"
-                                                    viewBox="0 0 19 19" fill="none">
-                                                    <path
-                                                        d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                        fill="#C9DDA0" />
-                                                </svg></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="form-label">Phone Number</label>
-                                    <div class="input-container">
-                                        <div class="input-field-wrap">
-                                            <input type="tel" wire:model.live="business_phone" class="form-input"
-                                                placeholder=" " required>
-                                            <span class="input-valid-icon" aria-hidden="true"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" width="19" height="19"
-                                                    viewBox="0 0 19 19" fill="none">
-                                                    <path
-                                                        d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                        fill="#C9DDA0" />
-                                                </svg></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="form-label">Email Address</label>
-                                    <div class="input-container">
-                                        <div class="input-field-wrap">
-                                            <input type="email" wire:model.live="business_email" class="form-input"
-                                                placeholder=" " required>
-                                            <span class="input-valid-icon" aria-hidden="true"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" width="19" height="19"
-                                                    viewBox="0 0 19 19" fill="none">
-                                                    <path
-                                                        d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                        fill="#C9DDA0" />
-                                                </svg></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="form-label">Business Owner ID</label>
-                                    <p class="business-owner-id-help">Please upload a clear photo or scan of a valid
-                                        government-issued ID (e.g. passport or driving licence) and a recent UK utility
-                                        bill, bank statement, or official letter showing your current address. Both
-                                        documents must be in English and dated within the last 3 months.</p>
-
-                                    @php
-                                        $__boSavedFileEntries = $this->savedDocUploadEntriesForPaths(is_array($business_owner_id_paths ?? null) ? $business_owner_id_paths : [], is_array($business_owner_id_file_names ?? null) ? $business_owner_id_file_names : [], 'groomer-spacer.business-owner-id-file');
-                                        $__boSavedKey = md5(implode("\0", array_column($__boSavedFileEntries, 'path')));
-                                    @endphp
-                                    <input type="hidden" id="business-owner-saved-urls-json-registered"
-                                        value="{{ htmlspecialchars(json_encode($__boSavedFileEntries), ENT_QUOTES, 'UTF-8') }}"
-                                        wire:key="business-owner-saved-urls-json-registered">
-                                    <script>
-                                        window.__boSavedFileEntriesRegistered = @json($__boSavedFileEntries);
-                                    </script>
-
-                                    <!-- Business Owner ID upload -->
-                                    <x-common.doc-upload upload-id="business-owner-id" wire-model="business_owner_id_images"
-                                        :saved-entries="$__boSavedFileEntries" :saved-entries-key="$__boSavedKey"
-                                        saved-json-id="business-owner-saved-urls-json-registered"
-                                        saved-window-key="__boSavedFileEntriesRegistered"
-                                        remove-stored-fn="removeBusinessOwnerStoredFile"
-                                        empty-title="Choose files or drag & drop them here." browse-label="Browse Files" />
-                                </div>
-                            </div>
-
-                            <!-- payout_details col data in json -->
-                            <div class="form-group full-width">
-                                <h3>Payout Details</h3>
-                                <div>
-                                    <label class="form-label">Account Holder Name</label>
-                                    <div class="input-container">
-                                        <div class="input-field-wrap">
-                                            <input type="text" wire:model.live="account_holder_name" class="form-input"
-                                                placeholder=" " required>
-                                            <span class="input-valid-icon" aria-hidden="true"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" width="19" height="19"
-                                                    viewBox="0 0 19 19" fill="none">
-                                                    <path
-                                                        d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                        fill="#C9DDA0" />
-                                                </svg></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="form-label">Account Number</label>
-                                    <div class="input-container">
-                                        <div class="input-field-wrap">
-                                            <input type="text" wire:model.live="account_number" class="form-input"
-                                                placeholder=" " required>
-                                            <span class="input-valid-icon" aria-hidden="true"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" width="19" height="19"
-                                                    viewBox="0 0 19 19" fill="none">
-                                                    <path
-                                                        d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                        fill="#C9DDA0" />
-                                                </svg></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="form-label">Sort Code</label>
-                                    <div class="input-container">
-                                        <div class="input-field-wrap">
-                                            <input type="text" wire:model.live="sort_code" class="form-input"
-                                                placeholder=" " required>
-                                            <span class="input-valid-icon" aria-hidden="true"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" width="19" height="19"
-                                                    viewBox="0 0 19 19" fill="none">
-                                                    <path
-                                                        d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                        fill="#C9DDA0" />
-                                                </svg></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="form-label">IBAN</label>
-                                    <div class="input-container">
-                                        <div class="input-field-wrap">
-                                            <input type="text" wire:model.live="iban" class="form-input" placeholder=" "
-                                                required>
-                                            <span class="input-valid-icon" aria-hidden="true"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" width="19" height="19"
-                                                    viewBox="0 0 19 19" fill="none">
-                                                    <path
-                                                        d="M9.5 0C4.275 0 0 4.275 0 9.5C0 14.725 4.275 19 9.5 19C14.725 19 19 14.725 19 9.5C19 4.275 14.725 0 9.5 0ZM7.6 14.25L2.85 9.5L4.1895 8.1605L7.6 11.5615L14.8105 4.351L16.15 5.7L7.6 14.25Z"
-                                                        fill="#C9DDA0" />
-                                                </svg></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- insurance_details col data in json -->
-                            <div class="form-group full-width">
-                                <h3>Insurance Details</h3>
-                                <div>
-                                    <label class="form-label">Insurance Certificate <span>(Optional)</span></label>
-                                    @php
-                                        $__insSavedFileEntries = $this->savedDocUploadEntriesForPaths(is_array($insurance_certificate_paths ?? null) ? $insurance_certificate_paths : [], is_array($insurance_certificate_file_names ?? null) ? $insurance_certificate_file_names : [], 'groomer-spacer.insurance-certificate-file');
-                                        $__insSavedKey = md5(implode("\0", array_column($__insSavedFileEntries, 'path')));
-                                    @endphp
-                                    <input type="hidden" id="insurance-saved-urls-json"
-                                        value="{{ htmlspecialchars(json_encode($__insSavedFileEntries), ENT_QUOTES, 'UTF-8') }}"
-                                        wire:key="insurance-saved-urls-json">
-                                    <script>
-                                        window.__insSavedFileEntries = @json($__insSavedFileEntries);
-                                    </script>
-                                    <!-- Insurance certificate upload -->
-                                    <x-common.doc-upload upload-id="insurance" wire-model="insurance_certificate_upload"
-                                        :saved-entries="$__insSavedFileEntries" :saved-entries-key="$__insSavedKey"
-                                        saved-json-id="insurance-saved-urls-json" saved-window-key="__insSavedFileEntries"
-                                        remove-stored-fn="removeInsuranceStoredFile"
-                                        empty-title="Choose files or drag & drop them here." browse-label="Browse Files" />
-                                    @error('insurance_certificate_upload')
-                                        <span class="error-text">{{ $message }}</span>
-                                    @enderror
-                                    @if ($errors->has('insurance_certificate_upload.*'))
-                                        <span class="error-text">{{ $errors->first('insurance_certificate_upload.*') }}</span>
-                                    @endif
-                                </div>
-
-                            </div>
-                        </div>
-
-                        @include($this->vqView('accuracy-confirm'))
-
-                        <!-- Buttons -->
-                        <div class="form-buttons">
-                            <x-common.button type="button" label="Back" width="105px" bg-color="#FFFFFF"
-                                text-color="#9D9B98" border="1px solid rgba(59, 55, 49, 0.10)" :shadow="false"
-                                wire:click="goBack" />
-                            <x-common.button type="submit" label="Submit" width="105px"
-                                bg-color="{{ $this->isPersonalInfoFormValid() ? '#FFC97A' : '#e5e7eb' }}"
-                                text-color="{{ $this->isPersonalInfoFormValid() ? '#FFFFFF' : '#9ca3af' }}"
-                                loading-target="submitPersonalInfo,business_owner_id_images,insurance_certificate_upload"
-                                :disabled="!$this->isPersonalInfoFormValid()" />
-                        </div>
-                    </form>
-                </div>
+                @include($this->vqView('registered-step'))
             @elseif ($showFreelance)
                 @include($this->vqView('freelance-step'))
             @endif
@@ -5232,10 +6173,29 @@ new #[Layout('layouts.dashboard')] class extends Component {
         cursor: not-allowed !important;
     }
 
+    /* Undo global `img { width: 100% }` so BV icons keep their aspect ratio */
+    .verification-wrapper img {
+        width: auto;
+        height: auto;
+        max-width: 100%;
+    }
+
+    /* Figma 648:2646 is 1440 with 825px cards; keep sidebar + card room from xl up */
+    .container.business-verification-page {
+        max-width: 1320px;
+        width: 100%;
+    }
+
     .verification-wrapper {
         display: flex;
-        gap: 10rem;
+        gap: clamp(1.5rem, 6vw, 10rem);
         position: relative;
+    }
+
+    @media (min-width: 1400px) {
+        .verification-wrapper {
+            gap: 10rem;
+        }
     }
 
     .verification-wrapper--no-sidebar {
@@ -5349,10 +6309,11 @@ new #[Layout('layouts.dashboard')] class extends Component {
     }
 
     .sidebar-header h1 {
-        width: 23rem;
+        width: auto;
+        max-width: 18rem;
         color: #3B3731;
         font-family: "Playfair Display";
-        font-size: 50px;
+        font-size: 42px;
         font-style: normal;
         font-weight: 700;
         line-height: normal;
@@ -5362,19 +6323,22 @@ new #[Layout('layouts.dashboard')] class extends Component {
         margin-top: 3rem;
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
+        gap: 5px;
+        width: 295px;
+        max-width: 100%;
     }
 
     .step-item {
         display: flex;
         align-items: center;
         gap: 1rem;
-        padding: 0.75rem;
-        padding-left: 1.5rem;
-        border-radius: 96px;
-        cursor: not-allowed;
+        min-height: 48px;
+        padding: 0 1rem 0 1.25rem;
+        border-radius: 10px;
+        cursor: url('{{ asset('images/business-verification/icon-cursor-not-allowed.svg') }}') 10 10, not-allowed;
         user-select: none;
         pointer-events: auto;
+        background: transparent;
     }
 
     .step-item.active,
@@ -5382,9 +6346,21 @@ new #[Layout('layouts.dashboard')] class extends Component {
         cursor: pointer;
     }
 
+    .step-item--upcoming,
+    .step-item--upcoming * {
+        cursor: url('{{ asset('images/business-verification/icon-cursor-not-allowed.svg') }}') 10 10, not-allowed;
+    }
+
+    .step-item--upcoming:hover {
+        background: #f7f4ec;
+    }
+
+    .step-item--filled:not(.active) {
+        background: #fff;
+    }
+
     .step-item--filled:hover:not(.active) {
         background: #F0EFEB;
-        border-radius: 96px;
     }
 
     .step-item--filled:focus-visible {
@@ -5393,24 +6369,28 @@ new #[Layout('layouts.dashboard')] class extends Component {
     }
 
     .step-item.active {
-        border-radius: 96px;
         background: #FFC97A;
     }
 
     .step-content {
         flex: 1;
+        min-width: 0;
     }
 
     .step-title {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        color: #3B3731;
+        gap: 0.75rem;
+        color: #9D9B98;
         font-family: Lato;
-        font-size: 16px;
+        font-size: 18px;
         font-style: normal;
         font-weight: 400;
         line-height: normal;
+    }
+
+    .step-item.active .step-title {
+        color: #fff;
     }
 
     .step-title span,
@@ -5420,17 +6400,53 @@ new #[Layout('layouts.dashboard')] class extends Component {
         font: inherit;
     }
 
-    .step-title__tick {
+    .step-title__icon {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 1rem;
+        width: 18px;
+        height: 18px;
         flex-shrink: 0;
+        line-height: 0;
+        color: inherit;
+    }
+
+    .step-title__icon svg {
+        display: block;
+        width: 16px;
+        height: 16px;
+        max-width: 16px;
+        max-height: 16px;
+        flex-shrink: 0;
+        overflow: visible;
+        color: inherit;
+    }
+
+    .step-title .step-title__tick {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin-left: auto;
         line-height: 0;
     }
 
     .step-title__tick svg {
         display: block;
+        width: 12px;
+        height: 9px;
+    }
+
+    .step-item.active .step-title__icon {
+        color: #fff;
+    }
+
+    .step-item.active .step-title__icon svg path[stroke] {
+        stroke: currentColor;
+    }
+
+    .step-item.active .step-title__icon svg path[fill]:not([fill='none']) {
+        fill: currentColor;
     }
 
     .step-item.active .step-title,
@@ -5439,9 +6455,24 @@ new #[Layout('layouts.dashboard')] class extends Component {
         color: #FFF;
     }
 
-    .step-item--filled:not(.active) .step-title,
+    .step-item--filled:not(.active) .step-title {
+        color: #B2CE78;
+    }
+
     .step-item--filled:not(.active) .step-title span,
     .step-item--filled:not(.active) .step-title p,
+    .step-item--filled:not(.active) .step-title__icon {
+        color: #B2CE78;
+    }
+
+    .step-item--filled:not(.active) .step-title__icon svg path[stroke] {
+        stroke: currentColor;
+    }
+
+    .step-item--filled:not(.active) .step-title__icon svg path[fill]:not([fill='none']) {
+        fill: currentColor;
+    }
+
     .step-item--upcoming:not(.active) .step-title,
     .step-item--upcoming:not(.active) .step-title span,
     .step-item--upcoming:not(.active) .step-title p {
@@ -5464,6 +6495,11 @@ new #[Layout('layouts.dashboard')] class extends Component {
         margin: 0 auto;
     }
 
+    .verification-card.vq-wizard-card,
+    .verification-card.vq-verify-card {
+        max-width: 825px;
+    }
+
     .verification-header {
         display: flex;
         flex-direction: column;
@@ -5481,6 +6517,656 @@ new #[Layout('layouts.dashboard')] class extends Component {
         font-weight: 600;
         line-height: normal;
         margin-bottom: 3rem;
+    }
+
+    /* Account-payouts Alpine wizard (Role → Business type → Where you work) */
+    .verification-form.vq-wizard {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        width: 100%;
+    }
+
+    .verification-form.vq-wizard>div:nth-child(1) {
+        background: transparent;
+        padding: 0;
+        height: auto;
+        border-radius: 0;
+    }
+
+    .vq-wizard__progress {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 5px;
+        margin: 0 0 20px;
+    }
+
+    .vq-wizard__dot {
+        display: block;
+        width: 13px;
+        height: 4px;
+        border-radius: 50px;
+        background: #f7f4ec;
+        flex-shrink: 0;
+        transition: background-color 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .vq-wizard__dot.is-current {
+        background: #ffc97a;
+        transform: scaleX(1.15);
+    }
+
+    .vq-wizard__dot.is-done {
+        background: #c9dda0;
+        transform: none;
+    }
+
+    .vq-wizard__stage {
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .vq-wizard__step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        width: 100%;
+        will-change: transform, opacity;
+    }
+
+    .vq-wiz-enter {
+        transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+            transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .vq-wiz-leave {
+        transition: opacity 0.28s cubic-bezier(0.4, 0, 1, 1),
+            transform 0.28s cubic-bezier(0.4, 0, 1, 1);
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        pointer-events: none;
+    }
+
+    .vq-wizard--forward .vq-wiz-enter-from,
+    .vq-wizard--back .vq-wiz-leave-to {
+        opacity: 0;
+        transform: translateX(28px);
+    }
+
+    .vq-wizard--forward .vq-wiz-leave-to,
+    .vq-wizard--back .vq-wiz-enter-from {
+        opacity: 0;
+        transform: translateX(-28px);
+    }
+
+    .vq-wiz-enter-to,
+    .vq-wiz-leave-from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    .vq-wizard__step .vq-wizard__eyebrow,
+    .vq-wizard__step .vq-wizard__title,
+    .vq-wizard__step .vq-wizard__subtitle,
+    .vq-wizard__step .vq-choice-card {
+        animation: vq-wiz-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .vq-wizard__step .vq-wizard__title {
+        animation-delay: 0.04s;
+    }
+
+    .vq-wizard__step .vq-wizard__subtitle {
+        animation-delay: 0.08s;
+    }
+
+    .vq-wizard__step .vq-choice-card:nth-child(1) {
+        animation-delay: 0.12s;
+    }
+
+    .vq-wizard__step .vq-choice-card:nth-child(2) {
+        animation-delay: 0.18s;
+    }
+
+    .vq-wizard__step .vq-choice-card:nth-child(3) {
+        animation-delay: 0.24s;
+    }
+
+    @keyframes vq-wiz-rise {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+        .vq-wiz-enter,
+        .vq-wiz-leave,
+        .vq-wizard__dot,
+        .vq-choice-card,
+        .vq-choice-card__check {
+            transition: none !important;
+        }
+
+        .vq-wizard__step .vq-wizard__eyebrow,
+        .vq-wizard__step .vq-wizard__title,
+        .vq-wizard__step .vq-wizard__subtitle,
+        .vq-wizard__step .vq-choice-card {
+            animation: none !important;
+        }
+
+        .vq-wizard--forward .vq-wiz-enter-from,
+        .vq-wizard--back .vq-wiz-enter-from,
+        .vq-wizard--forward .vq-wiz-leave-to,
+        .vq-wizard--back .vq-wiz-leave-to {
+            opacity: 1;
+            transform: none;
+        }
+
+        .vq-choice-card:hover {
+            transform: none;
+        }
+    }
+
+    .vq-wizard__eyebrow {
+        margin: 0 0 8px;
+        color: #ffc97a;
+        font-family: Lato, sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: normal;
+    }
+
+    .vq-wizard__title {
+        margin: 0 0 13px;
+        color: #3b3731;
+        font-family: "Playfair Display", serif;
+        font-size: 24px;
+        font-weight: 600;
+        line-height: normal;
+    }
+
+    .vq-wizard__subtitle {
+        margin: 0 0 40px;
+        max-width: 520px;
+        color: #9d9b98;
+        font-family: Lato, sans-serif;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: normal;
+    }
+
+    .vq-choice-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        width: 100%;
+        margin-bottom: 40px;
+        text-align: left;
+    }
+
+    .vq-choice-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        width: 100%;
+        margin-bottom: 40px;
+        text-align: left;
+    }
+
+    .vq-choice-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+        min-height: 160px;
+        padding: 20px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        border: 1px solid #d4d4d4;
+        background: #fff;
+        cursor: pointer;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease,
+            background-color 0.18s ease;
+    }
+
+    .vq-choice-card--row {
+        flex-direction: row;
+        align-items: center;
+        gap: 20px;
+        min-height: 90px;
+        padding: 20px;
+    }
+
+    .vq-choice-card:hover {
+        border-color: #ffc97a;
+        transform: translateY(-1px);
+    }
+
+    .vq-choice-card.is-selected {
+        border-color: #ffc97a;
+        box-shadow: 0 0 5px 0 rgba(255, 216, 140, 0.45);
+        transform: none;
+    }
+
+    .vq-choice-card__input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    .vq-choice-card__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        background: #f7f4ec;
+        flex-shrink: 0;
+    }
+
+    .vq-choice-card.is-selected .vq-choice-card__icon,
+    .vq-choice-card__icon--warm {
+        background: #fff4e4;
+    }
+
+    .vq-choice-card__icon svg {
+        display: block;
+        width: auto;
+        height: auto;
+        max-width: 22px;
+        max-height: 22px;
+        flex-shrink: 0;
+        overflow: visible;
+    }
+
+    .vq-choice-card__check {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        display: inline-flex;
+        width: 20px;
+        height: 20px;
+        line-height: 0;
+        opacity: 0;
+        transform: scale(0.7);
+        pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .vq-choice-card.is-selected .vq-choice-card__check {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    .vq-choice-card__check svg {
+        display: block;
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        overflow: visible;
+    }
+
+    .vq-choice-card__body {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .vq-choice-card__title {
+        color: #3b3731;
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: normal;
+    }
+
+    .vq-choice-card__desc {
+        color: #9d9b98;
+        font-family: Lato, sans-serif;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 21px;
+    }
+
+    .vq-wizard__actions {
+        margin-top: 0;
+        width: 100%;
+    }
+
+    .vq-wizard__actions .common-btn {
+        white-space: nowrap;
+        box-sizing: border-box;
+        padding-left: 1rem;
+        padding-right: 1rem;
+        flex-shrink: 0;
+    }
+
+    .vq-verify-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .vq-verify-header .vq-wizard__subtitle {
+        margin-bottom: 0;
+    }
+
+    .vq-privacy-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin: 20px 0 0;
+        padding: 20px 24px;
+        border-radius: 10px;
+        background: #f8f8f8;
+        color: #9d9b98;
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: normal;
+    }
+
+    .vq-privacy-note__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        margin-top: 1px;
+        line-height: 0;
+    }
+
+    .vq-privacy-note__icon svg {
+        display: block;
+        width: auto;
+        height: auto;
+        max-width: 20px;
+        max-height: 20px;
+        overflow: visible;
+    }
+
+    .vq-privacy-note strong {
+        color: #9d9b98;
+        font-weight: 600;
+    }
+
+    .vq-select-wrap {
+        position: relative;
+        width: 100%;
+        z-index: 1;
+    }
+
+    .vq-select-wrap:has(.vq-select.is-open) {
+        z-index: 5;
+    }
+
+    .vq-select {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        height: 48px;
+        padding: 0 18px 0 20px;
+        border: 1px solid #d4d4d4;
+        border-radius: 10px;
+        background: #f7f4ec;
+        color: #3b3731;
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: normal;
+        text-align: left;
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .vq-select:focus,
+    .vq-select:focus-visible,
+    .vq-select.is-open {
+        outline: none;
+        border-color: #ffc97a;
+    }
+
+    .vq-select__value {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #3b3731;
+    }
+
+    .vq-select__chevron {
+        width: 12px;
+        height: 8px;
+        flex-shrink: 0;
+        line-height: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.18s ease;
+    }
+
+    .vq-select.is-open .vq-select__chevron {
+        transform: rotate(180deg);
+    }
+
+    .vq-select__chevron svg {
+        display: block;
+        width: 12px;
+        height: auto;
+        max-height: 8px;
+        overflow: visible;
+    }
+
+    .vq-select__menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        margin: 0;
+        padding: 6px;
+        list-style: none;
+        background: #fff;
+        border: 1px solid #d4d4d4;
+        border-radius: 10px;
+        box-shadow: 0 10px 24px rgba(59, 55, 49, 0.12);
+        max-height: 280px;
+        overflow-y: auto;
+        z-index: 20;
+    }
+
+    .vq-select__option {
+        padding: 10px 14px;
+        border-radius: 8px;
+        color: #3b3731;
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: normal;
+        cursor: pointer;
+    }
+
+    .vq-select__option:hover {
+        background: #fff4e4;
+        color: #3b3731;
+    }
+
+    .vq-select__option.is-selected {
+        background: #f7f4ec;
+        font-weight: 600;
+    }
+
+    .vq-select__option.is-selected:hover {
+        background: #fff4e4;
+    }
+
+    .vq-select__value.is-placeholder {
+        color: #9d9b98;
+    }
+
+    .vq-select__menu--checks {
+        top: calc(100% + 0px);
+        padding: 0;
+        max-height: none;
+        overflow: visible;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .vq-select__option--check {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        height: 48px;
+        padding: 0 14px 0 10px;
+        margin: 0;
+        border-radius: 0;
+        border: 1px solid #d4d4d4;
+        border-bottom: none;
+        background: #fff;
+        font-weight: 400;
+        box-sizing: border-box;
+    }
+
+    .vq-select__option--check:first-child {
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+    }
+
+    .vq-select__option--check:last-child {
+        border-bottom: 1px solid #d4d4d4;
+        border-bottom-left-radius: 10px;
+        border-bottom-right-radius: 10px;
+    }
+
+    .vq-select__option--check:hover,
+    .vq-select__option--check.is-selected,
+    .vq-select__option--check.is-selected:hover {
+        background: #fff;
+        color: #3b3731;
+        font-weight: 400;
+    }
+
+    .vq-select__check {
+        width: 24px;
+        height: 24px;
+        border-radius: 100px;
+        border: 1px solid #dfdfdf;
+        background: #fff;
+        box-sizing: border-box;
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .vq-select__option--check.is-selected .vq-select__check {
+        border-color: #ffd88c;
+    }
+
+    .vq-select__option--check.is-selected .vq-select__check::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 100px;
+        background: #ffd88c;
+    }
+
+    .vq-verify-card textarea.form-input.vq-textarea {
+        display: block;
+        width: 100%;
+        height: 68px;
+        min-height: 68px;
+        padding: 15px 20px;
+        border: 1px solid #d4d4d4;
+        border-radius: 10px;
+        background: #fff;
+        color: #3b3731;
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: normal;
+        resize: none;
+        overflow-y: auto;
+        box-sizing: border-box;
+        transform: none;
+    }
+
+    .vq-verify-card textarea.form-input.vq-textarea::placeholder {
+        color: #9d9b98;
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: normal;
+        opacity: 1;
+    }
+
+    .vq-verify-card textarea.form-input.vq-textarea:focus {
+        border-color: #ffc97a;
+        outline: none;
+        transform: none;
+    }
+
+    .vq-select-menu-enter {
+        transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .vq-select-menu-enter-from,
+    .vq-select-menu-leave-to {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    .vq-select-menu-enter-to,
+    .vq-select-menu-leave-from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .vq-select-menu-leave {
+        transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    @media (max-width: 900px) {
+        .vq-choice-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .vq-choice-card--row {
+            flex-wrap: wrap;
+        }
     }
 
     /* Shared full-bleed panel size: 1240 × 620 across similar VQ screens */
@@ -5539,6 +7225,14 @@ new #[Layout('layouts.dashboard')] class extends Component {
         justify-content: center;
     }
 
+    .business-verification-page--background-checks .verification-header {
+        margin-bottom: 40px;
+    }
+
+    .vq-background-checks__title {
+        margin: 0 0 10px;
+    }
+
     @media (max-width: 768px) {
         .vq-background-checks {
             min-height: 480px;
@@ -5553,7 +7247,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
         justify-content: center;
         align-items: center;
         overflow: visible;
-        margin-bottom: 2rem;
+        margin-bottom: 40px;
     }
 
     .verification-header .icon-wrapper svg {
@@ -5762,7 +7456,204 @@ new #[Layout('layouts.dashboard')] class extends Component {
         gap: 1rem;
     }
 
-    .form-group>div {
+    .vq-verify-card .form-group {
+        background: #fff;
+        border: 1px solid #d4d4d4;
+        padding: 20px;
+        gap: 20px;
+    }
+
+    .vq-verify-card .form-group>h3 {
+        font-size: 18px;
+        margin-bottom: 0;
+        font-weight: 600;
+        color: #3b3731;
+        line-height: normal;
+    }
+
+    .vq-verify-card .form-group>h3 .vq-optional {
+        color: #9d9b98;
+        font-weight: 400;
+    }
+
+    .vq-verify-card .form-group>p {
+        margin: -14px 0 0;
+        color: #9d9b98;
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: 21px;
+    }
+
+    .vq-verify-card .form-label {
+        margin-bottom: 0;
+    }
+
+    .vq-verify-card .form-group>div:not(.vq-field-row),
+    .vq-verify-card .vq-field-row>div {
+        gap: 10px;
+    }
+
+    .vq-verify-card .form-input {
+        height: 48px;
+        padding: 0 20px;
+        border: 1px solid #d4d4d4;
+        border-radius: 10px;
+        background: #fff;
+        color: #3b3731;
+        box-sizing: border-box;
+        transform: none;
+    }
+
+    .vq-verify-card .form-input:focus {
+        border-color: #ffc97a;
+        transform: none;
+    }
+
+    .vq-verify-card .form-input::placeholder {
+        color: #9d9b98;
+    }
+
+    .vq-verify-card .input-field-wrap .form-input {
+        padding-right: 20px;
+    }
+
+    .vq-verify-card .input-valid-icon {
+        display: none !important;
+    }
+
+    .vq-verify-card .form-grid {
+        gap: 20px;
+    }
+
+    .vq-verify-card .vq-doc-upload-field,
+    .vq-verify-card .custom-file-upload {
+        margin-top: 0;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed:not(.vq-doc-upload--has-files) {
+        border: 1px dashed #d4d4d4;
+        border-radius: 10px;
+        background: #f7f4ec;
+        overflow: hidden;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed .vq-doc-upload__header {
+        display: none;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed:not(.vq-doc-upload--has-files) .vq-doc-upload__body {
+        min-height: 120px;
+        background: transparent;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed:not(.vq-doc-upload--has-files) .vq-doc-upload__empty {
+        padding: 20px 24px;
+        gap: 6px;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed .vq-doc-upload__empty-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #3b3731;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed .vq-doc-upload__empty-hint {
+        margin: 0 0 10px;
+        font-size: 14px;
+        color: #9d9b98;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed .vq-doc-upload__browse {
+        box-shadow: none;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed.vq-doc-upload--has-files {
+        border: none;
+        background: transparent;
+        border-radius: 0;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed.vq-doc-upload--has-files .vq-doc-upload__body {
+        min-height: 0;
+        background: transparent;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed.vq-doc-upload--has-files .file-item {
+        background: #f8f8f8;
+        border-radius: 10px;
+        border-bottom: none;
+        padding: 10px;
+        margin-bottom: 8px;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed.vq-doc-upload--has-files .file-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .vq-verify-card .vq-doc-upload--dashed.vq-doc-upload--has-files .file-icon,
+    .vq-verify-card .vq-doc-upload--dashed.vq-doc-upload--has-files .file-thumbnail {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        background: #fff;
+        border: none;
+    }
+
+    .vq-verify-card .vq-doc-upload .file-name,
+    .vq-verify-card .vq-doc-upload .file-size,
+    .vq-verify-card .vq-doc-upload .file-progress-text,
+    .vq-verify-card .vq-doc-upload .file-meta {
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: normal;
+    }
+
+    .vq-verify-card .vq-doc-upload .file-name {
+        color: #3b3731;
+    }
+
+    .vq-verify-card .vq-doc-upload .file-size,
+    .vq-verify-card .vq-doc-upload .file-progress-text,
+    .vq-verify-card .vq-doc-upload .file-meta {
+        color: #9d9b98;
+    }
+
+    .vq-verify-card .vq-privacy-note {
+        margin-top: 0;
+    }
+
+    .vq-verify-card .vq-wizard__actions {
+        margin-top: 20px;
+    }
+
+    .vq-verify-card .accuracy-confirm-wrap {
+        display: none;
+    }
+
+    .vq-field-row {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        flex-direction: unset !important;
+        gap: 20px;
+        width: 100%;
+    }
+
+    .vq-field-row>div {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+    }
+
+    @media (max-width: 700px) {
+        .vq-field-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .form-group>div:not(.vq-field-row) {
         display: flex;
         flex-direction: column;
         gap: 5px;
@@ -6394,10 +8285,511 @@ new #[Layout('layouts.dashboard')] class extends Component {
         color: #374151;
     }
 
+    .bp-header {
+        text-align: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .bp-progress {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        margin-bottom: 0.75rem;
+    }
+
+    .bp-progress__bar {
+        width: 13px;
+        height: 4px;
+        border-radius: 50px;
+        background: #F7F4EC;
+    }
+
+    /* Figma Profile: completed = green, current = yellow */
+    .bp-progress__bar--done {
+        background: #C9DDA0;
+    }
+
+    .bp-progress__bar--current {
+        background: #FFC97A;
+    }
+
+    .bp-progress__label {
+        margin: 0 0 0.75rem;
+        color: #FFC97A;
+        font-family: Lato, sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: normal;
+    }
+
+    .bp-title {
+        margin: 0 0 0.5rem;
+        color: #3B3731;
+        font-family: "Playfair Display", serif;
+        font-size: 24px;
+        font-weight: 600;
+        line-height: normal;
+    }
+
+    .bp-subtitle {
+        margin: 0;
+        color: #9D9B98;
+        font-family: Lato, sans-serif;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: normal;
+    }
+
+    .basics-optional {
+        color: #9D9B98;
+        font-weight: 400;
+    }
+
+    .basics-field--narrow {
+        max-width: 238px;
+    }
+
+    .basics-card--credentials .basics-section-title--cred {
+        margin-bottom: 0;
+        font-size: 18px;
+        line-height: normal;
+    }
+
+    .basics-card--credentials .basics-section-muted--cred {
+        margin: 4px 0 20px;
+        font-size: 16px;
+        line-height: 21px;
+    }
+
+    .basics-card--credentials .basics-optional {
+        color: #9d9b98;
+        font-size: 18px;
+        font-weight: 400;
+    }
+
+    .basics-card--credentials .basics-field--narrow {
+        margin-bottom: 20px;
+    }
+
+    .business-basics-form .basics-card--credentials .basics-field--narrow>.form-label {
+        margin-bottom: 10px;
+    }
+
+    .basics-years-wrap {
+        position: relative;
+        width: 238px;
+        max-width: 100%;
+    }
+
+    .business-basics-form .basics-years-wrap .form-input,
+    .business-basics-form .basics-years-wrap .basics-years-input,
+    .basics-years-wrap .form-input,
+    .basics-years-wrap .basics-years-input {
+        width: 100%;
+        height: 48px;
+        padding: 0 44px 0 20px !important;
+        border: 1px solid #d4d4d4;
+        border-radius: 10px;
+        background: #fff;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: textfield;
+    }
+
+    .basics-years-steppers {
+        position: absolute;
+        top: 50%;
+        right: 20px;
+        width: 15px;
+        height: 28px;
+        transform: translateY(-50%);
+        z-index: 2;
+    }
+
+    .basics-years-steppers__icon {
+        display: block;
+        width: 15px;
+        height: 28px;
+        line-height: 0;
+        pointer-events: none;
+    }
+
+    .basics-years-steppers__icon svg {
+        display: block;
+        width: 15px;
+        height: 28px;
+        overflow: visible;
+    }
+
+    .basics-years-stepper {
+        position: absolute;
+        left: -4px;
+        width: 23px;
+        height: 14px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .basics-years-stepper--up {
+        top: 0;
+    }
+
+    .basics-years-stepper--down {
+        bottom: 0;
+    }
+
+    .basics-cred-upload {
+        margin-top: 0;
+    }
+
+    .business-basics-form .basics-card--credentials .vq-doc-upload,
+    .basics-card--credentials .vq-doc-upload {
+        margin-top: 0 !important;
+        overflow: hidden;
+    }
+
+    .business-basics-form .basics-card--credentials .vq-doc-upload__body,
+    .business-basics-form .basics-card--credentials .vq-doc-upload__content,
+    .basics-card--credentials .vq-doc-upload__body,
+    .basics-card--credentials .vq-doc-upload__content {
+        min-height: 118px;
+        height: 118px;
+        background: transparent;
+    }
+
+    .business-basics-form .basics-card--credentials .vq-doc-upload__empty {
+        min-height: 118px;
+        height: 118px;
+        padding: 19px 23px;
+        gap: 0;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+
+    .business-basics-form .basics-card--credentials .vq-doc-upload__empty-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: normal;
+    }
+
+    .business-basics-form .basics-card--credentials .vq-doc-upload__empty-hint {
+        margin: 0 0 10px;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: normal;
+        color: #9d9b98;
+    }
+
+    .business-basics-form .basics-card--credentials .vq-doc-upload__browse {
+        box-shadow: 0 5px 8px 0 rgba(0, 0, 0, 0.1);
+    }
+
+    /* Keep dashed uploader empty state visible; pending progress is outside the widget. */
+    .basics-card--credentials .vq-doc-upload-field--keep-empty .vq-doc-upload__empty[hidden] {
+        display: flex !important;
+    }
+
+    .basics-card--credentials .vq-doc-upload__file-list--external {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        margin-top: 20px;
+    }
+
+    .basics-card--credentials .vq-doc-upload__file-list--external[hidden],
+    .basics-card--credentials .vq-doc-upload__file-list--external:empty {
+        display: none !important;
+        margin-top: 0;
+    }
+
+    .basics-card--credentials .vq-doc-upload__file-list--external .file-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        max-width: 448px;
+        min-height: 70px;
+        max-height: none;
+        padding: 10px 14px;
+        border: 0;
+        border-radius: 10px;
+        border-bottom: 0;
+        background: #f8f8f8;
+        box-sizing: border-box;
+        opacity: 1;
+        transform: none;
+    }
+
+    .basics-card--credentials .vq-doc-upload__file-list--external .file-info {
+        gap: 12px;
+    }
+
+    .basics-card--credentials .vq-doc-upload__file-list--external .file-icon,
+    .basics-card--credentials .vq-doc-upload__file-list--external .file-thumbnail {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        background: #fff;
+        border: 0;
+    }
+
+    .basics-card--credentials .vq-doc-upload__file-list--external .file-name {
+        margin: 0;
+        color: #3b3731;
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: normal;
+        white-space: normal;
+    }
+
+    .basics-card--credentials .vq-doc-upload__file-list--external .file-progress-text {
+        color: #9d9b98;
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: normal;
+    }
+
+    .basics-cred-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        margin-top: 20px;
+    }
+
+    .basics-cred-rows:empty {
+        display: none;
+        margin-top: 0;
+    }
+
+    .basics-cred-upload:has(.vq-doc-upload__file-list--external:not([hidden]):not(:empty))+.basics-cred-rows:not(:empty) {
+        margin-top: 20px;
+    }
+
+    .basics-cred-row {
+        display: grid;
+        grid-template-columns: minmax(0, 448px) minmax(0, 317px);
+        gap: 20px;
+        align-items: start;
+    }
+
+    @media (max-width: 900px) {
+        .basics-cred-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .basics-cred-file {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 70px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 0;
+        background: #f8f8f8;
+        box-sizing: border-box;
+    }
+
+    .basics-cred-file__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 50px;
+        height: 50px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        background: #fff;
+        line-height: 0;
+    }
+
+    .basics-cred-file__icon img {
+        display: block;
+        width: 20px;
+        height: 24px;
+    }
+
+    .basics-cred-file__meta {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .basics-cred-file__name,
+    .basics-cred-file__sub {
+        margin: 0;
+        font-family: Lato, sans-serif;
+        font-size: 16px;
+        line-height: normal;
+        word-break: break-word;
+    }
+
+    .basics-cred-file__name {
+        color: #3B3731;
+        font-weight: 400;
+    }
+
+    .basics-cred-file__sub {
+        color: #9D9B98;
+        font-weight: 400;
+    }
+
+    .basics-cred-file__remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        line-height: 0;
+    }
+
+    .basics-cred-file__remove img {
+        display: block;
+        width: 10px;
+        height: 10px;
+    }
+
+    .basics-cred-label {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .basics-cred-label .form-label {
+        margin-bottom: 0;
+    }
+
+    .basics-cred-label .form-input {
+        width: 100%;
+        max-width: 317px;
+    }
+
+    .basics-social-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .basics-social-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        line-height: 0;
+    }
+
+    .basics-social-icon img {
+        display: block;
+        width: 48px;
+        height: 48px;
+    }
+
+    .basics-social-row .form-input {
+        flex: 1;
+        min-width: 0;
+    }
+
+    /* Figma 645:683 / 647:1751 — fill clipped inside 1px stroke (dashPattern 10 10) */
+    .business-basics-form .vq-doc-upload {
+        position: relative;
+        margin-top: 0.75rem;
+        border: 0;
+        border-radius: 10px;
+        padding: 1px;
+        background-color: #f7f4ec;
+        background-clip: content-box;
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    .business-basics-form .vq-doc-upload__dash {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+        z-index: 2;
+        overflow: hidden;
+    }
+
+    .business-basics-form .vq-doc-upload .vq-doc-upload__dash {
+        display: block;
+    }
+
+    .business-basics-form .vq-doc-upload__dash rect {
+        x: 0.5px;
+        y: 0.5px;
+        width: calc(100% - 1px);
+        height: calc(100% - 1px);
+    }
+
+    .business-basics-form .vq-doc-upload__body,
+    .business-basics-form .vq-doc-upload__content {
+        position: relative;
+        z-index: 1;
+        background: transparent;
+        min-height: 118px;
+    }
+
+    .business-basics-form .vq-doc-upload:not(.vq-doc-upload--has-files) .vq-doc-upload__body,
+    .business-basics-form .vq-doc-upload:not(.vq-doc-upload--has-files) .vq-doc-upload__content {
+        height: 118px;
+    }
+
+    .business-basics-form .vq-doc-upload__empty {
+        padding: 19px 23px 15px;
+        gap: 6px;
+    }
+
+    .business-basics-form .vq-doc-upload__empty-title {
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .business-basics-form .vq-doc-upload__empty-hint {
+        margin: 0 0 6px;
+        font-size: 14px;
+    }
+
+    .business-basics-form .vq-doc-upload--has-files {
+        background-color: #fff;
+        background-clip: content-box;
+    }
+
+    .business-basics-form .vq-doc-upload--has-files .vq-doc-upload__body,
+    .business-basics-form .vq-doc-upload--has-files .vq-doc-upload__content {
+        background: transparent;
+        height: auto;
+        min-height: 0;
+    }
+
+    .business-basics-form .basics-card--credentials .vq-doc-upload--has-files {
+        background-color: #f7f4ec;
+        background-clip: content-box;
+    }
+
+    .business-basics-form .basics-card--credentials .vq-doc-upload--has-files .vq-doc-upload__body,
+    .business-basics-form .basics-card--credentials .vq-doc-upload--has-files .vq-doc-upload__content {
+        background: transparent;
+    }
+
     /* Business Basics (step 2) */
     .business-basics-wrap {
         width: 100%;
-        max-width: 715px;
+        max-width: 825px;
         margin: 0 auto;
     }
 
@@ -6413,14 +8805,15 @@ new #[Layout('layouts.dashboard')] class extends Component {
     .business-basics-form {
         display: flex;
         flex-direction: column;
-        gap: 2.5rem;
+        gap: 20px;
     }
 
     .basics-card {
         border-radius: 10px;
-        background: #FBFBFB;
-        padding: 1.75rem 2rem;
-        border: none;
+        background: #fff;
+        padding: 20px;
+        border: 1px solid #d4d4d4;
+        box-sizing: border-box;
     }
 
     .basics-card-heading {
@@ -6436,11 +8829,11 @@ new #[Layout('layouts.dashboard')] class extends Component {
     .basics-section-title {
         color: #3B3731;
         font-family: Lato;
-        font-size: 20px;
+        font-size: 18px;
         font-style: normal;
         font-weight: 600;
         line-height: normal;
-        margin: 0 0 1.5rem;
+        margin: 0 0 12px;
     }
 
     .basics-section-intro--gallery {
@@ -6541,7 +8934,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
         gap: 0.5rem;
         min-height: 48px;
         padding: 0 1.15rem;
-        border: none;
+        border: 0;
         border-radius: 10px;
         background: #fff;
         color: #9D9B98;
@@ -6558,7 +8951,7 @@ new #[Layout('layouts.dashboard')] class extends Component {
     }
 
     .basics-pet-chip.is-active {
-        background: #FFF4E4;
+        background: #fff4e4;
         color: #3B3731;
     }
 
@@ -7171,6 +9564,38 @@ new #[Layout('layouts.dashboard')] class extends Component {
                 return Promise.reject(new Error("Missing storage path"));
             }
             const result = vqCallLivewire('removeBusinessGalleryStoredFile', storagePath);
+            if (result && typeof result.then === 'function') {
+                return result.then(function() {
+                    vqAfterDocUploadMorph();
+                });
+            }
+            vqAfterDocUploadMorph();
+            return Promise.resolve();
+        };
+    }
+
+    if (!window.removeBusinessProfilePhotoPath) {
+        window.removeBusinessProfilePhotoPath = function(storagePath) {
+            if (!storagePath) {
+                return Promise.reject(new Error("Missing storage path"));
+            }
+            const result = vqCallLivewire('removeBusinessProfilePhotoPath', storagePath);
+            if (result && typeof result.then === 'function') {
+                return result.then(function() {
+                    vqAfterDocUploadMorph();
+                });
+            }
+            vqAfterDocUploadMorph();
+            return Promise.resolve();
+        };
+    }
+
+    if (!window.removeBusinessCredentialPath) {
+        window.removeBusinessCredentialPath = function(storagePath) {
+            if (!storagePath) {
+                return Promise.reject(new Error("Missing storage path"));
+            }
+            const result = vqCallLivewire('removeBusinessCredentialPath', storagePath);
             if (result && typeof result.then === 'function') {
                 return result.then(function() {
                     vqAfterDocUploadMorph();

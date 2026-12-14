@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Group 5608">
+<rect id="Rounded rectangle" width="48" height="48" rx="10" fill="#F7F4EC"/>
+<g id="Vector">
+<use xlink:href="#stroke0_0_11" fill="black"/>
+<mask id="stroke1_0_11" fill="white">
+<use xlink:href="#stroke0_0_11"/>
+</mask>
+<path d="M30.072 14.4457H33.3109L26.2357 22.5391L34.56 33.5543H28.043L22.9349 26.875L17.0968 33.5543H13.8549L21.4219 24.8946L13.44 14.4472H20.123L24.7332 20.5512L30.072 14.4457ZM28.933 31.6145H30.7282L19.1424 16.2846H17.2175L28.933 31.6145Z" stroke-width="2" stroke="#3B3731" mask="url(#stroke1_0_11)"/>
+</g>
+</g>
+<defs>
+<path id="stroke0_0_11" d="M30.072 14.4457H33.3109L26.2357 22.5391L34.56 33.5543H28.043L22.9349 26.875L17.0968 33.5543H13.8549L21.4219 24.8946L13.44 14.4472H20.123L24.7332 20.5512L30.072 14.4457ZM28.933 31.6145H30.7282L19.1424 16.2846H17.2175L28.933 31.6145Z"/>
+</defs>
+</svg>

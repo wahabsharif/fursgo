@@ -67,23 +67,23 @@ Pages render via `app/Support/VoltPage.php` → Volt name maps to `resources/vie
 
 ### Public
 
-| Route                                                 | Volt / view                                                                            | Name                                    |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------- |
-| `/`                                                   | `home` (Volt + `HomepageContent::customer()`)                                          | `home`                                  |
-| `/business-landing-page`                              | static blade                                                                           | `business-landing-page`                 |
-| `/business-homepage-groomer-space-owner`              | `business.homepage` (+ hub shell) via `GroomersHostsContent::page()`                   | `business-homepage-groomer-space-owner` |
-| `/search-results`                                     | `search.results`                                                                       | `search-results`                        |
-| `/support-and-assistance/search`                      | `help.search`                                                                          | `search`                                |
-| `/support-and-assistance/help-and-support`            | legacy static help                                                                     | `help-and-support`                      |
-| Checkout shells                                       | `checkout.booking-groomer` (6 steps: Pet → Service → Groomer → Extra → Review → Pay), `checkout.booking-space`, `checkout.booking-groomer-space` | `checkout.*`                            |
-| Groomer/space unavailability URLs                     | `groomer.unavailability` / `space.unavailability`                                      | various                                 |
-| Overlay demos                                         | cookies / rating blade files                                                           | cookies*, rating*                       |
-| 404                                                   | `resources/views/errors/404.blade.php` (business public chrome)                        | —                                       |
-| `/messages_notification/messages`                     | Imported static Messages (`messages_notification.messages-legacy`)                     | `messages_notification.messages`        |
-| `/messages_notification/notifications`                | Business hub Notifications (`messages_notification.notifications-legacy`, dashboard)  | `messages_notification.notifications`  |
-| `/messages_notification/notifications-owner` (+ `.php`) | Imported pet-owner Notifications (`notifications-owner-legacy`) from old PHP        | `messages_notification.notifications.*` |
-| `/profiles/groomer/groomer_profile.php` (+ no `.php`) | Imported static Groomer Profile (`profiles.groomer-profile-legacy`)                    | `profiles.groomer*`                     |
-| `/profiles/space/space_profile.php` (+ no `.php`)     | Imported static Space Profile (`profiles.space-profile-legacy`)                        | `profiles.space*`                       |
+| Route                                                   | Volt / view                                                                                                                                      | Name                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| `/`                                                     | `home` (Volt + `HomepageContent::customer()`)                                                                                                    | `home`                                  |
+| `/business-landing-page`                                | static blade                                                                                                                                     | `business-landing-page`                 |
+| `/business-homepage-groomer-space-owner`                | `business.homepage` (+ hub shell) via `GroomersHostsContent::page()`                                                                             | `business-homepage-groomer-space-owner` |
+| `/search-results`                                       | `search.results`                                                                                                                                 | `search-results`                        |
+| `/support-and-assistance/search`                        | `help.search`                                                                                                                                    | `search`                                |
+| `/support-and-assistance/help-and-support`              | legacy static help                                                                                                                               | `help-and-support`                      |
+| Checkout shells                                         | `checkout.booking-groomer` (6 steps: Pet → Service → Groomer → Extra → Review → Pay), `checkout.booking-space`, `checkout.booking-groomer-space` | `checkout.*`                            |
+| Groomer/space unavailability URLs                       | `groomer.unavailability` / `space.unavailability`                                                                                                | various                                 |
+| Overlay demos                                           | cookies / rating blade files                                                                                                                     | cookies*, rating*                       |
+| 404                                                     | `resources/views/errors/404.blade.php` (business public chrome)                                                                                  | —                                       |
+| `/messages_notification/messages`                       | Imported static Messages (`messages_notification.messages-legacy`)                                                                               | `messages_notification.messages`        |
+| `/messages_notification/notifications`                  | Business hub Notifications (`messages_notification.notifications-legacy`, dashboard)                                                             | `messages_notification.notifications`   |
+| `/messages_notification/notifications-owner` (+ `.php`) | Imported pet-owner Notifications (`notifications-owner-legacy`) from old PHP                                                                     | `messages_notification.notifications.*` |
+| `/profiles/groomer/groomer_profile.php` (+ no `.php`)   | Imported static Groomer Profile (`profiles.groomer-profile-legacy`)                                                                              | `profiles.groomer*`                     |
+| `/profiles/space/space_profile.php` (+ no `.php`)       | Imported static Space Profile (`profiles.space-profile-legacy`)                                                                                  | `profiles.space*`                       |
 
 ### Pet owner (`web` or web-or-groomer middleware)
 
@@ -110,32 +110,32 @@ Pages render via `app/Support/VoltPage.php` → Volt name maps to `resources/vie
 
 ### Admin
 
-| Route                                 | Notes                                                      |
-| ------------------------------------- | ---------------------------------------------------------- |
-| `/admin/login`                        | Volt `admin.auth.login`                                    |
-| `/admin`                              | Volt `admin.overview` (tabbed Alpine UI)                   |
-| `POST /admin/homepage-content/{section}` | Save Customer Homepage CMS section (`HomepageContentController`) |
+| Route                                          | Notes                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------ |
+| `/admin/login`                                 | Volt `admin.auth.login`                                                  |
+| `/admin`                                       | Volt `admin.overview` (tabbed Alpine UI)                                 |
+| `POST /admin/homepage-content/{section}`       | Save Customer Homepage CMS section (`HomepageContentController`)         |
 | `POST /admin/groomers-hosts-content/{section}` | Save For Groomers & Hosts CMS section (`GroomersHostsContentController`) |
 
 Auth routes: `routes/auth.php`. Admin: `routes/admin.php`.
 
 ## Core entities
 
-| Model                                                               | Role                                                                                                               |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `User`                                                              | Pet owner / admin; pets, bookings as owner                                                                         |
-| `GroomerSpacerProfile`                                              | Provider account (JSON business profiles, payout, verification flags)                                              |
-| `Groomer` / `Space`                                                 | Provider-side profiles linked historically to users                                                                |
-| `Booking`                                                           | `pet_owner_id`, `goormer_spacer_id`, date/time, service, amount, status, add-ons, staff, refunds, marketing fields |
-| `PetDetail` + `PetMedicationDetail`                                 | Owner pets; M2M `booking_pet`                                                                                      |
-| `Service`, `AddOn`, `ServiceArea`, `ServicePolicy`, `PetPreference` | Provider catalog / policies                                                                                        |
-| `Staff`                                                             | Provider staff calendar                                                                                            |
-| `Payment`, `PromoCode`, `PromoCodeUsage`                            | Money / discounts                                                                                                  |
-| `Review`                                                            | Post-booking ratings                                                                                               |
-| `SupportTicket` (+ attachments), `FaqCategory`, `FaqArticle`        | Help                                                                                                               |
-| `HomepageSetting`, `HomepageItem`                                   | Customer Homepage CMS (`homepage_settings` + `homepage_items`); loader `App\Support\HomepageContent`               |
+| Model                                                               | Role                                                                                                                                                        |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `User`                                                              | Pet owner / admin; pets, bookings as owner                                                                                                                  |
+| `GroomerSpacerProfile`                                              | Provider account (JSON business profiles, payout, verification flags)                                                                                       |
+| `Groomer` / `Space`                                                 | Provider-side profiles linked historically to users                                                                                                         |
+| `Booking`                                                           | `pet_owner_id`, `goormer_spacer_id`, date/time, service, amount, status, add-ons, staff, refunds, marketing fields                                          |
+| `PetDetail` + `PetMedicationDetail`                                 | Owner pets; M2M `booking_pet`                                                                                                                               |
+| `Service`, `AddOn`, `ServiceArea`, `ServicePolicy`, `PetPreference` | Provider catalog / policies                                                                                                                                 |
+| `Staff`                                                             | Provider staff calendar                                                                                                                                     |
+| `Payment`, `PromoCode`, `PromoCodeUsage`                            | Money / discounts                                                                                                                                           |
+| `Review`                                                            | Post-booking ratings                                                                                                                                        |
+| `SupportTicket` (+ attachments), `FaqCategory`, `FaqArticle`        | Help                                                                                                                                                        |
+| `HomepageSetting`, `HomepageItem`                                   | Customer Homepage CMS (`homepage_settings` + `homepage_items`); loader `App\Support\HomepageContent`                                                        |
 | `GroomersHostsSetting`, `GroomersHostsItem`                         | For Groomers & Hosts CMS (`groomers_hosts_settings` + `groomers_hosts_items`); loader `App\Support\GroomersHostsContent`; seed `GroomersHostsContentSeeder` |
-| `AccountSetting`, `AccountLoginSession`, `AccountBlock`             | Account security / prefs                                                                                           |
+| `AccountSetting`, `AccountLoginSession`, `AccountBlock`             | Account security / prefs                                                                                                                                    |
 
 **Booking statuses:** `pending` → `confirmed` → `completed`; or `cancelled` (`cancelled_by`, `cancellation_reason`, refund fields).
 
@@ -154,7 +154,7 @@ flowchart LR
 
 **Owner:** signup → optional `login-signup` owner setup → add pets (`/pet-details`) → search → booking/checkout → `/bookings` lifecycle.
 
-**Provider:** signup-groomer-space → business-verification (ID, business profile, legal, status) → `/business-hub` (services, availability, bookings, clients, earnings, settings) → optional `/marketing-hub`.
+**Provider:** signup-groomer-space → business-verification (background checks → Alpine account-payouts: Role → Business type → [groomer only] Where you work → Step 4 personal form → verification status → **Build Profile (Figma Step 1–6 of 6 · Profile):** pass 1 details → pets_services → addons_rules (steps 1–3), then pass 2 same screens (steps 4–6, filled/review) → **Legal (Figma 658:\* Step 1–5 of 5):** Legal Agreements → Service & Operations → Payments & Fees → Cancellations & Disputes → Marketing & Content (checkbox + Finish) → start earning) → `/business-hub` → optional `/marketing-hub`. Build Profile resumes via session + `business_basics.build_profile_current` / `build_profile_pass`. Legal resumes via `business_basics.legal_policy_step` / `legal_terms_accepted` (+ session mirrors); reload prefers DB `build_profile_current` over stale session. Step 4 branches by role × workMode × account_type: **mobile** = Service area (postcode + travel radius); **own_space** = Your grooming address (address + space type + accessibility); **both** = Address & travel (space address + space type + postcode + travel + accessibility); **space host** = Your space (no Where-you-work step). Registered adds Business registration. Fields live in `freelance_details` or `business_details` (`base_postcode`, `travel_radius`, `grooming_address`, `space_types`, `accessibility_description`). Back from Step 4 resumes Alpine on the last wizard step (not Role).
 
 **Booking ops:** create via UI / `BookingController@store`; provider accept/cancel patches; invoice PDF from hub.
 

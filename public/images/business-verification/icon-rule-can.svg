@@ -1,0 +1,20 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="59" height="29.8039" viewBox="0 0 59 29.8039" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 6012">
+<g id="Rectangle 414">
+<path d="M0 10C0 4.47716 4.47715 0 10 0H30.438V29.8039H10C4.47715 29.8039 0 25.3267 0 19.8039V10Z" fill="#FDFDFD"/>
+<mask id="stroke0_0_7" fill="white">
+<path d="M0 10C0 4.47716 4.47715 0 10 0H30.438V29.8039H10C4.47715 29.8039 0 25.3267 0 19.8039V10Z"/>
+</mask>
+<path d="M30.438 0H10C4.47715 0 0 4.47716 0 10V19.8039C0 25.3267 4.47715 29.8039 10 29.8039H30.438V0Z" stroke-width="2" stroke="#EAE8E5" mask="url(#stroke0_0_7)"/>
+</g>
+<g id="Rectangle 415">
+<path d="M28.562 0H49C54.5229 0 59 4.47715 59 10V19.8038C59 25.3267 54.5228 29.8039 49 29.8039H28.562V0Z" fill="#B2CE78"/>
+<mask id="stroke1_0_7" fill="white">
+<path d="M28.562 0H49C54.5229 0 59 4.47715 59 10V19.8038C59 25.3267 54.5228 29.8039 49 29.8039H28.562V0Z"/>
+</mask>
+<path d="M28.562 0H49C54.5229 0 59 4.47715 59 10V19.8038C59 25.3267 54.5228 29.8039 49 29.8039H28.562V0Z" stroke-width="2" stroke="#EAE8E5" mask="url(#stroke1_0_7)"/>
+</g>
+<path id="Vector" d="M19.8692 19.8692L9.93462 9.93462M19.8692 9.93462L9.93462 19.8692" stroke-width="1.25" stroke-linecap="round" stroke="#D4D4D4"/>
+<path id="Vector_2" d="M37.2548 14.9795L42.2997 20.0245L50.7079 9.93462" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke="#FDFDFD"/>
+</g>
+</svg>

@@ -86,12 +86,22 @@
             next[key] = {
                 name: trimmed,
                 price: String(row.price ?? "").trim(),
+                duration: String(row.duration ?? "").trim(),
                 description: String(row.description ?? "").trim(),
             };
         });
 
         return next;
     }
+
+    const DURATION_OPTIONS = [
+        "15 Minutes",
+        "20 Minutes",
+        "30 Minutes",
+        "45 Minutes",
+        "60 Minutes",
+        "90 Minutes",
+    ];
 
     document.addEventListener("alpine:init", registerGroomerBusinessProfile);
     if (window.Alpine && typeof window.Alpine.data === "function") {
@@ -146,6 +156,10 @@
                 : [],
             ruleInput: "",
             ruleAddPending: false,
+            ruleModes:
+                seed.ruleModes && typeof seed.ruleModes === "object"
+                    ? JSON.parse(JSON.stringify(seed.ruleModes))
+                    : {},
             serviceDefaultDescriptions: seed.serviceDefaultDescriptions ?? {},
             serviceAddPending: false,
             addonAddPending: false,
@@ -155,6 +169,37 @@
             addonDescriptionsCommitted: {},
             addonDescriptionsEditing: {},
             addonsAddedViaInput: {},
+            expandedService: null,
+            expandedAddon: null,
+            durationOptions: DURATION_OPTIONS,
+            bpScrolls: {
+                services: {
+                    overflow: false,
+                    showFade: false,
+                    thumbStyle: {
+                        height: "37px",
+                        transform: "translateY(0px)",
+                    },
+                },
+                addons: {
+                    overflow: false,
+                    showFade: false,
+                    thumbStyle: {
+                        height: "37px",
+                        transform: "translateY(0px)",
+                    },
+                },
+                rules: {
+                    overflow: false,
+                    showFade: false,
+                    thumbStyle: {
+                        height: "37px",
+                        transform: "translateY(0px)",
+                    },
+                },
+            },
+            _bpScrollDrag: null,
+            _bpScrollTimers: [],
 
             init() {
                 this.normalizeSelectedAddons();
@@ -162,6 +207,307 @@
                 this.syncAddonPricing();
                 this.hydrateAddonsAddedViaInput();
                 this.hydrateDescriptionCommittedState();
+                this.hydrateRuleModes();
+                this.$nextTick(() => {
+                    this.refreshBpScrolls();
+                    window.setTimeout(() => this.refreshBpScrolls(), 100);
+                    window.setTimeout(() => this.refreshBpScrolls(), 350);
+                });
+                this.$watch("expandedService", () =>
+                    this.queueBpScrollRefresh("services"),
+                );
+                this.$watch("expandedAddon", () =>
+                    this.queueBpScrollRefresh("addons"),
+                );
+                this.$watch("selectedServices.length", () =>
+                    this.queueBpScrollRefresh("services"),
+                );
+                this.$watch("selectedAddons.length", () =>
+                    this.queueBpScrollRefresh("addons"),
+                );
+                this.$watch("selectedRules.length", () =>
+                    this.queueBpScrollRefresh("rules"),
+                );
+                this.$watch("customServices.length", () =>
+                    this.queueBpScrollRefresh("services"),
+                );
+                this.$watch("customAddons.length", () =>
+                    this.queueBpScrollRefresh("addons"),
+                );
+                this.$watch("customRules.length", () =>
+                    this.queueBpScrollRefresh("rules"),
+                );
+                window.addEventListener("resize", () =>
+                    this.refreshBpScrolls(),
+                );
+                window.addEventListener("mousemove", (e) =>
+                    this.onBpScrollDrag(e),
+                );
+                window.addEventListener("mouseup", () =>
+                    this.endBpScrollDrag(),
+                );
+            },
+
+            bpScrollRef(key) {
+                return (
+                    {
+                        services: "servicesScroll",
+                        addons: "addonsScroll",
+                        rules: "rulesScroll",
+                    }[key] || null
+                );
+            },
+
+            refreshBpScrolls() {
+                ["services", "addons", "rules"].forEach((key) =>
+                    this.updateBpScroll(key),
+                );
+            },
+
+            queueBpScrollRefresh(key) {
+                this.updateBpScroll(key);
+                this._bpScrollTimers.forEach((id) => window.clearTimeout(id));
+                this._bpScrollTimers = [60, 200, 320, 450, 650].map((ms) =>
+                    window.setTimeout(() => this.updateBpScroll(key), ms),
+                );
+            },
+
+            updateBpScroll(key) {
+                const ref = this.bpScrollRef(key);
+                const el = ref ? this.$refs[ref] : null;
+                if (!el || !this.bpScrolls[key]) {
+                    return;
+                }
+
+                const overflow = el.scrollHeight > el.clientHeight + 1;
+                const maxScroll = Math.max(
+                    el.scrollHeight - el.clientHeight,
+                    1,
+                );
+                const ratio = el.clientHeight / Math.max(el.scrollHeight, 1);
+                const thumbH = Math.max(
+                    37,
+                    Math.min(
+                        el.clientHeight,
+                        Math.round(el.clientHeight * ratio),
+                    ),
+                );
+                const maxTop = Math.max(el.clientHeight - thumbH, 0);
+                const top = Math.round((el.scrollTop / maxScroll) * maxTop);
+                const atEnd =
+                    el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+
+                this.bpScrolls[key] = {
+                    overflow,
+                    showFade: overflow && !atEnd,
+                    thumbStyle: {
+                        height: `${thumbH}px`,
+                        transform: `translateY(${top}px)`,
+                    },
+                };
+            },
+
+            startBpScrollDrag(event, key) {
+                const ref = this.bpScrollRef(key);
+                const el = ref ? this.$refs[ref] : null;
+                if (!el) {
+                    return;
+                }
+                this._bpScrollDrag = {
+                    key,
+                    startY: event.clientY,
+                    startTop: el.scrollTop,
+                };
+            },
+
+            onBpScrollDrag(event) {
+                if (!this._bpScrollDrag) {
+                    return;
+                }
+                const { key, startY, startTop } = this._bpScrollDrag;
+                const ref = this.bpScrollRef(key);
+                const el = ref ? this.$refs[ref] : null;
+                if (!el) {
+                    return;
+                }
+                const maxScroll = Math.max(
+                    el.scrollHeight - el.clientHeight,
+                    1,
+                );
+                const ratio = el.clientHeight / Math.max(el.scrollHeight, 1);
+                const thumbH = Math.max(
+                    37,
+                    Math.min(
+                        el.clientHeight,
+                        Math.round(el.clientHeight * ratio),
+                    ),
+                );
+                const maxTop = Math.max(el.clientHeight - thumbH, 1);
+                const delta = event.clientY - startY;
+                el.scrollTop = Math.max(
+                    0,
+                    Math.min(
+                        maxScroll,
+                        startTop + (delta * maxScroll) / maxTop,
+                    ),
+                );
+                this.updateBpScroll(key);
+            },
+
+            endBpScrollDrag() {
+                this._bpScrollDrag = null;
+            },
+
+            hydrateRuleModes() {
+                const next = { ...this.ruleModes };
+                [...this.selectedRules, ...this.customRules].forEach((name) => {
+                    if (!next[name]) {
+                        next[name] = "can";
+                    }
+                });
+                this.ruleModes = next;
+            },
+
+            visibleServices() {
+                const seen = new Set();
+                const list = [];
+                [...this.serviceCatalog, ...this.customServices].forEach(
+                    (name) => {
+                        if (
+                            typeof name !== "string" ||
+                            name.trim() === "" ||
+                            seen.has(name)
+                        ) {
+                            return;
+                        }
+                        seen.add(name);
+                        list.push(name);
+                    },
+                );
+                this.selectedServices.forEach((name) => {
+                    if (
+                        typeof name === "string" &&
+                        name.trim() !== "" &&
+                        !seen.has(name)
+                    ) {
+                        seen.add(name);
+                        list.push(name);
+                    }
+                });
+                return list;
+            },
+
+            visibleAddons() {
+                const seen = new Set();
+                const list = [];
+                [...this.addonCatalog, ...this.customAddons].forEach((name) => {
+                    if (
+                        typeof name !== "string" ||
+                        name.trim() === "" ||
+                        seen.has(name)
+                    ) {
+                        return;
+                    }
+                    seen.add(name);
+                    list.push(name);
+                });
+                this.selectedAddons.forEach((name) => {
+                    if (
+                        typeof name === "string" &&
+                        name.trim() !== "" &&
+                        !seen.has(name)
+                    ) {
+                        seen.add(name);
+                        list.push(name);
+                    }
+                });
+                return list;
+            },
+
+            visibleRules() {
+                // Figma Rules list only shows items the user has added
+                // via the input (+), each with a can/can't toggle.
+                const seen = new Set();
+                const list = [];
+                this.selectedRules.forEach((name) => {
+                    if (
+                        typeof name !== "string" ||
+                        name.trim() === "" ||
+                        seen.has(name)
+                    ) {
+                        return;
+                    }
+                    seen.add(name);
+                    list.push(name);
+                });
+                return list;
+            },
+
+            formatCollapsedPrice(price) {
+                const raw = String(price ?? "").trim();
+                if (raw === "" || raw === ".") {
+                    return "-";
+                }
+                const num = Number(raw);
+                if (!Number.isFinite(num) || num < 0) {
+                    return "£" + raw;
+                }
+                // Figma collapsed rows use whole pounds when .00 (e.g. £25, £5)
+                if (Math.abs(num - Math.round(num)) < 0.001) {
+                    return "£" + String(Math.round(num));
+                }
+                return "£" + (Math.round(num * 100) / 100).toFixed(2);
+            },
+
+            servicePriceLabel(name) {
+                if (!this.isServiceSelected(name)) {
+                    return "-";
+                }
+                const price = String(
+                    this.servicesPricing[serviceKey(name)]?.price ?? "",
+                ).trim();
+                if (price === "") {
+                    return "-";
+                }
+                return this.formatCollapsedPrice(price);
+            },
+
+            addonPriceLabel(name) {
+                if (!this.isAddonSelected(name)) {
+                    return "-";
+                }
+                const price = String(
+                    this.addonPricing[addonKey(name)]?.price ?? "",
+                ).trim();
+                if (price === "") {
+                    return "-";
+                }
+                return this.formatCollapsedPrice(price);
+            },
+
+            offerMetaLine(name, type = "service") {
+                const map =
+                    type === "service"
+                        ? this.servicesPricing
+                        : this.addonPricing;
+                const key =
+                    type === "service" ? serviceKey(name) : addonKey(name);
+                const row = map[key] ?? {};
+                const duration = String(row.duration ?? "").trim();
+                const description = String(row.description ?? "").trim();
+                // Figma only shows meta when a description exists
+                // (duration alone does not render a subtitle line).
+                if (description === "") {
+                    return "";
+                }
+                if (duration !== "") {
+                    return (
+                        duration.replace(" Minutes", " mins") +
+                        " · " +
+                        description
+                    );
+                }
+                return description;
             },
 
             normalizeSelectedAddons() {
@@ -288,17 +634,78 @@
             },
 
             toggleService(name) {
+                const wasSelected = this.isServiceSelected(name);
                 toggleInArray(this.selectedServices, name);
                 this.syncServicesPricing();
+                if (!wasSelected) {
+                    this.expandedService = name;
+                    this.expandedAddon = null;
+                } else if (this.expandedService === name) {
+                    this.expandedService = null;
+                }
+            },
+
+            expandService(name) {
+                if (!this.isServiceSelected(name)) {
+                    this.selectedServices.push(name);
+                    this.syncServicesPricing();
+                }
+                this.expandedService =
+                    this.expandedService === name ? null : name;
+                this.expandedAddon = null;
             },
 
             toggleAddon(name) {
+                const wasSelected = this.isAddonSelected(name);
                 toggleInArray(this.selectedAddons, name);
                 this.syncAddonPricing();
+                if (!wasSelected) {
+                    this.expandedAddon = name;
+                    this.expandedService = null;
+                } else if (this.expandedAddon === name) {
+                    this.expandedAddon = null;
+                }
+            },
+
+            expandAddon(name) {
+                if (!this.isAddonSelected(name)) {
+                    this.selectedAddons.push(name);
+                    this.syncAddonPricing();
+                }
+                this.expandedAddon = this.expandedAddon === name ? null : name;
+                this.expandedService = null;
             },
 
             toggleRule(name) {
-                toggleInArray(this.selectedRules, name);
+                const idx = this.selectedRules.indexOf(name);
+                if (idx >= 0) {
+                    this.selectedRules = this.selectedRules.filter(
+                        (item) => item !== name,
+                    );
+                    const next = { ...this.ruleModes };
+                    delete next[name];
+                    this.ruleModes = next;
+                    this.queueBpScrollRefresh("rules");
+                    return;
+                }
+                this.selectedRules = [...this.selectedRules, name];
+                this.ruleModes = { ...this.ruleModes, [name]: "can" };
+                this.queueBpScrollRefresh("rules");
+            },
+
+            setRuleMode(name, mode) {
+                if (!this.selectedRules.includes(name)) {
+                    this.selectedRules = [...this.selectedRules, name];
+                }
+                this.ruleModes = {
+                    ...this.ruleModes,
+                    [name]: mode === "cant" ? "cant" : "can",
+                };
+                this.queueBpScrollRefresh("rules");
+            },
+
+            ruleMode(name) {
+                return this.ruleModes[name] === "cant" ? "cant" : "can";
             },
 
             removeCustomService(name) {
@@ -325,6 +732,16 @@
                 this.customRules = this.customRules.filter(
                     (item) => item !== name,
                 );
+                this.selectedRules = this.selectedRules.filter(
+                    (item) => item !== name,
+                );
+                const next = { ...this.ruleModes };
+                delete next[name];
+                this.ruleModes = next;
+            },
+
+            removeRule(name) {
+                this.removeCustomRule(name);
                 this.selectedRules = this.selectedRules.filter(
                     (item) => item !== name,
                 );
@@ -372,6 +789,8 @@
                         }
                         this.serviceInput = "";
                         this.syncServicesPricing();
+                        this.expandedService = name;
+                        this.expandedAddon = null;
                     } finally {
                         this.serviceAddPending = false;
                     }
@@ -405,6 +824,8 @@
                         this.addonsAddedViaInput[addonKey(name)] = true;
                         this.addonInput = "";
                         this.syncAddonPricing();
+                        this.expandedAddon = name;
+                        this.expandedService = null;
                     } finally {
                         this.addonAddPending = false;
                     }
@@ -435,6 +856,10 @@
                                 this.selectedRules.push(name);
                             }
                         }
+                        this.ruleModes = {
+                            ...this.ruleModes,
+                            [name]: this.ruleModes[name] ?? "can",
+                        };
                         this.ruleInput = "";
                     } finally {
                         this.ruleAddPending = false;
@@ -442,18 +867,63 @@
                 });
             },
 
-            stepPrice(key, delta, type = "service") {
-                const map =
-                    type === "service"
-                        ? this.servicesPricing
-                        : this.addonPricing;
+            priceMap(type = "service") {
+                return type === "service"
+                    ? this.servicesPricing
+                    : this.addonPricing;
+            },
+
+            setPriceInput(key, value, type = "service") {
+                const map = this.priceMap(type);
                 const row = map[key];
                 if (!row) {
                     return;
                 }
-                const current = parseInt(row.price, 10);
+                let next = String(value ?? "").replace(/[^\d.]/g, "");
+                const firstDot = next.indexOf(".");
+                if (firstDot !== -1) {
+                    next =
+                        next.slice(0, firstDot + 1) +
+                        next
+                            .slice(firstDot + 1)
+                            .replace(/\./g, "")
+                            .slice(0, 2);
+                }
+                row.price = next;
+            },
+
+            normalizePriceInput(key, type = "service") {
+                const map = this.priceMap(type);
+                const row = map[key];
+                if (!row) {
+                    return;
+                }
+                const raw = String(row.price ?? "").trim();
+                if (raw === "" || raw === ".") {
+                    row.price = "";
+                    return;
+                }
+                const num = Number(raw);
+                if (!Number.isFinite(num) || num < 0) {
+                    row.price = "";
+                    return;
+                }
+                row.price = (Math.round(num * 100) / 100).toFixed(2);
+            },
+
+            stepPrice(key, delta, type = "service") {
+                const map = this.priceMap(type);
+                const row = map[key];
+                if (!row) {
+                    return;
+                }
+                const current = Number(row.price);
                 const safe = Number.isFinite(current) ? current : 0;
-                row.price = String(Math.max(0, safe + delta));
+                const next = Math.max(
+                    0,
+                    Math.round((safe + delta) * 100) / 100,
+                );
+                row.price = next.toFixed(2);
             },
 
             serviceDefaultDescription(name) {
@@ -580,6 +1050,7 @@
                     selectedAddons: this.selectedAddons,
                     customRules: this.customRules,
                     selectedRules: this.selectedRules,
+                    ruleModes: this.ruleModes,
                     servicesPricing: this.servicesPricing,
                     addonPricing: this.addonPricing,
                 };
